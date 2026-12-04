@@ -12,6 +12,7 @@ import (
 	"onepixel_backend/src/db"
 	"onepixel_backend/src/dtos"
 	"onepixel_backend/src/server"
+	"strconv"
 	// to inject database providers
 	_ "onepixel_backend/tests/providers"
 	"testing"
@@ -53,4 +54,16 @@ func TestUtil_CreateUser(t *testing.T, email string, password string) dtos.UserR
 
 func TestUtil_FlushEventsDb() {
 	lo.Try0(func() { db.GetEventsDB().Exec("CHECKPOINT") })
+}
+
+// TestUtil_SetUserTier sets a user's account tier through the admin API
+func TestUtil_SetUserTier(t *testing.T, userID uint64, tier string) {
+	reqBody := []byte(`{"tier": "` + tier + `"}`)
+
+	req := httptest.NewRequest("PATCH", "/api/v1/users/"+strconv.FormatUint(userID, 10)+"/tier", bytes.NewBuffer(reqBody))
+	req.Header.Set("Content-Type", "application/json; charset=UTF-8")
+	req.Header.Set("X-API-Key", config.AdminApiKey)
+
+	resp := lo.Must(App.Test(req))
+	assert.Equal(t, 200, resp.StatusCode)
 }

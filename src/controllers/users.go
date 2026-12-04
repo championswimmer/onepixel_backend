@@ -44,6 +44,7 @@ func (c *UsersController) initDefaultUser() {
 			applogger.Info("Default user doesn't exist")
 			defaultUser.Password = security.HashPassword(uuid.New().String())
 			defaultUser.Verified = true
+			defaultUser.Tier = models.TierPro
 			res = c.db.Create(&defaultUser)
 		} else {
 			applogger.Error("Failed to check if default user exists")
@@ -75,6 +76,7 @@ func (c *UsersController) Create(email string, password string) (user *models.Us
 	user = &models.User{
 		Email:    email,
 		Password: security.HashPassword(password),
+		Tier:     models.TierFree,
 	}
 	res := c.db.Create(user)
 	if res.Error != nil {
@@ -123,4 +125,34 @@ func (c *UsersController) Update(userID uint64, password string) (user *models.U
 	}
 	token = security.CreateJWTFromUser(user)
 	return
+}
+
+// UserNotFoundError is returned when a user with the given ID doesn't exist
+var UserNotFoundError = &AuthError{"User not found"}
+
+// FindUserByID find user by id
+func (c *UsersController) FindUserByID(userID uint64) (*models.User, error) {
+	user := &models.User{}
+	res := c.db.Where("id = ?", userID).First(user)
+	if res.Error != nil {
+		if errors.Is(res.Error, gorm.ErrRecordNotFound) {
+			return nil, UserNotFoundError
+		}
+		return nil, res.Error
+	}
+	return user, nil
+}
+
+// UpdateTier sets the account tier of a user
+func (c *UsersController) UpdateTier(userID uint64, tier models.AccountTier) (*models.User, error) {
+	user, err := c.FindUserByID(userID)
+	if err != nil {
+		return nil, err
+	}
+	res := c.db.Model(user).Update("tier", tier)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	user.Tier = tier
+	return user, nil
 }

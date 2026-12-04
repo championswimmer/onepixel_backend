@@ -26,6 +26,9 @@ Source: `src/routes/api/users.go`
 | `POST`  | `/users/login`      | None                     | Login with email/password. Returns JWT token. 401 if invalid.      |
 | `GET`   | `/users/{userid}`   | **JWT** (required)       | Get user info (currently returns placeholder).                     |
 | `PATCH` | `/users/{userid}`   | **JWT** (required)       | Update user password. Returns updated user and new JWT token.      |
+| `PATCH` | `/users/{userid}/tier` | **X-API-Key** (required) | Set account tier (`free`, `trial`, `pro`). 422 if invalid, 404 if user unknown. |
+
+User responses include `tier`. New users start on `free`. See "Account tiers" below.
 
 ## URLs endpoints (`/api/v1/urls`)
 
@@ -35,9 +38,9 @@ Source: `src/routes/api/urls.go`
 | ------- | ----------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
 | `GET`   | `/urls`                                   | **JWT** (optional) + **X-API-Key** (optional) | Get all URLs. Admin can filter by `?userid=`. Returns 401 if neither auth.  |
 | `GET`   | `/urls/groups`                            | **JWT** (required)                         | Get URL groups created by the authenticated user.                           |
-| `POST`  | `/urls/groups`                            | **JWT** or **X-API-Key** (one required)    | Create a URL group; the caller becomes its owner. Admin may pass `creator_id` to create on behalf of a user (403 if a non-admin passes someone else's id). |
-| `POST`  | `/urls/groups/{group}/shorten`            | **JWT** (required)                         | Create a random short URL inside a group the user owns.                     |
-| `POST`  | `/urls/groups/{group}/shorten/{shortcode}`| **JWT** (required)                         | Create a specific short URL inside a group the user owns.                   |
+| `POST`  | `/urls/groups`                            | **JWT** or **X-API-Key** (one required)    | Create a URL group; the caller becomes its owner. Admin may pass `creator_id` to create on behalf of a user (403 if a non-admin passes someone else's id). 403 unless the owner is on the `pro` tier. |
+| `POST`  | `/urls/groups/{group}/shorten`            | **JWT** (required)                         | Create a random short URL inside a group the user owns. 403 unless user is `pro`. |
+| `POST`  | `/urls/groups/{group}/shorten/{shortcode}`| **JWT** (required)                         | Create a specific short URL inside a group the user owns. 403 unless user is `pro`. |
 | `GET`   | `/urls/groups/{group}/{shortcode}`        | None                                       | Get URL info (long URL + hit count) for a grouped short URL.               |
 | `POST`  | `/urls`                                   | **JWT** (required)                         | Create a random short URL for the authenticated user.                       |
 | `PUT`   | `/urls/{shortcode}`                       | **JWT** (required)                         | Create a short URL with a specific shortcode. 409 if exists, 403 if forbidden. |
@@ -73,10 +76,19 @@ Source: `src/server/server.go`
 | `GET`  | `/docs/*` | None | Swagger UI for OpenAPI documentation.                        |
 | `GET`  | `/`       | None | Static files from `./public_html` (gzip, 1-hour cache).     |
 
+## Account tiers
+
+`models.User.Tier` is `free` (default), `trial` or `pro`. The tier is **not** in the JWT; it is read from the DB when checked, so tier changes apply immediately.
+
+- Group creation and grouped short-URL creation require `pro` (`AccountTier.CanUseGroups()` in `src/db/models/user.go` is the single place to change this; `trial` currently gets no group access). Enforced in `UrlsController` (`ensureUserCanUseGroups`), returning 403 `URL groups require a pro account`.
+- Reads (group listing, grouped URL info, redirects) are not gated, so a downgraded user's existing grouped links keep working.
+- Ungrouped URL creation is available on every tier.
+
 ## X-API-Key summary
 
 Only these endpoints require or accept the `X-API-Key` header:
 
 - `POST /api/v1/users` – **required** (admin-only user registration)
+- `PATCH /api/v1/users/{userid}/tier` – **required** (admin-only tier changes)
 - `POST /api/v1/urls/groups` – **optional** (admin may create a group on behalf of any user via `creator_id`; regular users use their JWT)
 - `GET  /api/v1/urls` – **optional** (admin access to query any user's URLs)

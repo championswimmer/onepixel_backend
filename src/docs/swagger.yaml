@@ -43,6 +43,16 @@ definitions:
       password:
         type: string
     type: object
+  dtos.UpdateUserTierRequest:
+    properties:
+      tier:
+        enum:
+        - free
+        - trial
+        - pro
+        example: pro
+        type: string
+    type: object
   dtos.UrlGroupResponse:
     properties:
       creator_id:
@@ -81,6 +91,13 @@ definitions:
       id:
         example: 1
         type: integer
+      tier:
+        enum:
+        - free
+        - trial
+        - pro
+        example: free
+        type: string
       token:
         example: <JWT_TOKEN>
         type: string
@@ -507,6 +524,48 @@ paths:
       - application/json
       responses: {}
       summary: Update user info
+      tags:
+      - users
+  /users/{userid}/tier:
+    patch:
+      consumes:
+      - application/json
+      description: Set the account tier (free, trial, pro) of a user. Admin only.
+      operationId: update-user-tier
+      parameters:
+      - description: User ID
+        in: path
+        name: userid
+        required: true
+        type: integer
+      - description: Tier
+        in: body
+        name: tier
+        required: true
+        schema:
+          $ref: '#/definitions/dtos.UpdateUserTierRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dtos.UserResponse'
+        "400":
+          description: The request body is not valid
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "422":
+          description: invalid tier
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+      security:
+      - APIKeyAuth: []
+      summary: Update user account tier
       tags:
       - users
   /users/login:
