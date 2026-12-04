@@ -2,6 +2,7 @@ package validators
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"onepixel_backend/src/db/models"
 	"onepixel_backend/src/dtos"
 )
 
@@ -27,6 +28,18 @@ func ValidatUpdateUserRequest(dto *dtos.UpdateUserRequest) *ValidationError {
 func ValidateLoginUserRequest(dto *dtos.LoginUserRequest) *ValidationError {
 	if dto.Email == "" || dto.Password == "" {
 		return mandatoryUserDtoFieldsError
+	}
+	return nil
+}
+
+var invalidTierError = &ValidationError{
+	status:  fiber.StatusUnprocessableEntity,
+	message: "tier must be one of: free, trial, pro",
+}
+
+func ValidateUpdateUserTierRequest(dto *dtos.UpdateUserTierRequest) *ValidationError {
+	if !models.AccountTier(dto.Tier).IsValid() {
+		return invalidTierError
 	}
 	return nil
 }

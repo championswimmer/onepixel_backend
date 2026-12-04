@@ -680,6 +680,71 @@ const docTemplate = `{
                 ],
                 "responses": {}
             }
+        },
+        "/users/{userid}/tier": {
+            "patch": {
+                "security": [
+                    {
+                        "APIKeyAuth": []
+                    }
+                ],
+                "description": "Set the account tier (free, trial, pro) of a user. Admin only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Update user account tier",
+                "operationId": "update-user-tier",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID",
+                        "name": "userid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Tier",
+                        "name": "tier",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dtos.UpdateUserTierRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.UserResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "The request body is not valid",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "invalid tier",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -746,6 +811,15 @@ const docTemplate = `{
                 }
             }
         },
+        "dtos.UpdateUserTierRequest": {
+            "type": "object",
+            "properties": {
+                "tier": {
+                    "type": "string",
+                    "example": "pro"
+                }
+            }
+        },
         "dtos.UrlGroupResponse": {
             "type": "object",
             "properties": {
@@ -798,6 +872,10 @@ const docTemplate = `{
                 "id": {
                     "type": "integer",
                     "example": 1
+                },
+                "tier": {
+                    "type": "string",
+                    "example": "free"
                 },
                 "token": {
                     "type": "string",

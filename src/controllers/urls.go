@@ -68,6 +68,10 @@ var (
 		status:  fiber.StatusNotFound,
 		message: "URL group not found",
 	}
+	UrlGroupTierError = &UrlError{
+		status:  fiber.ErrForbidden.Code,
+		message: "URL groups require a pro account",
+	}
 	RandomShortUrlExhaustedError = &UrlError{
 		status:  fiber.StatusInternalServerError,
 		message: "failed to generate a unique short URL",
@@ -187,6 +191,10 @@ func (c *UrlsController) GetUrlWithShortCodeInGroup(shortcode string, urlGroupID
 }
 
 func (c *UrlsController) CreateUrlGroup(groupName string, userId uint64) (urlGroup *models.UrlGroup, err error) {
+	if err := c.ensureProTier(userId); err != nil {
+		return nil, err
+	}
+
 	urlGroup = &models.UrlGroup{
 		ShortPath: groupName,
 		ID:        lo.Must(utils.Radix64Decode(groupName)),
@@ -260,6 +268,9 @@ func (c *UrlsController) ensureUrlGroupOwnership(urlGroupID uint64, userID uint6
 	if urlGroupID == _defaultUrlGroupId {
 		return nil
 	}
+	if err := c.ensureProTier(userID); err != nil {
+		return err
+	}
 
 	urlGroup := &models.UrlGroup{}
 	res := c.db.First(urlGroup, urlGroupID)
@@ -271,6 +282,18 @@ func (c *UrlsController) ensureUrlGroupOwnership(urlGroupID uint64, userID uint6
 	}
 	if urlGroup.CreatorID != userID {
 		return UrlGroupForbiddenError
+	}
+	return nil
+}
+
+// ensureProTier returns UrlGroupTierError unless the user's tier allows groups
+func (c *UrlsController) ensureProTier(userID uint64) error {
+	user := &models.User{}
+	if err := c.db.Select("tier").First(user, userID).Error; err != nil {
+		return err
+	}
+	if !user.Tier.CanUseGroups() {
+		return UrlGroupTierError
 	}
 	return nil
 }

@@ -24,6 +24,8 @@ func TestUrlsRoute_GroupedUrls(t *testing.T) {
 
 	owner := tests.TestUtil_CreateUser(t, "group-owner@test.com", "123456")
 	other := tests.TestUtil_CreateUser(t, "group-other@test.com", "123456")
+	tests.TestUtil_SetUserTier(t, owner.ID, "pro")
+	tests.TestUtil_SetUserTier(t, other.ID, "pro")
 
 	groupReqBody := []byte(`{"short_path":"grpE2E","creator_id":` + strconv.FormatUint(owner.ID, 10) + `}`)
 	groupReq := httptest.NewRequest("POST", "/api/v1/urls/groups", bytes.NewBuffer(groupReqBody))
@@ -119,6 +121,8 @@ func TestUrlsRoute_UserCreatedGroupIsOwnedByCreator(t *testing.T) {
 
 	owner := tests.TestUtil_CreateUser(t, "self-group-owner@test.com", "123456")
 	other := tests.TestUtil_CreateUser(t, "self-group-other@test.com", "123456")
+	tests.TestUtil_SetUserTier(t, owner.ID, "pro")
+	tests.TestUtil_SetUserTier(t, other.ID, "pro")
 
 	// a regular user (JWT only, no admin key) can create a group and becomes its owner
 	resp := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"ownGrp1"}`, map[string]string{"Authorization": *owner.Token})))
@@ -158,6 +162,7 @@ func TestRedirect_GroupedUrlNotFound(t *testing.T) {
 	t.Cleanup(tests.TestUtil_FlushEventsDb)
 
 	owner := tests.TestUtil_CreateUser(t, "redirect-404-owner@test.com", "123456")
+	tests.TestUtil_SetUserTier(t, owner.ID, "pro")
 	assert.Equal(t, 201, lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"nf404"}`, map[string]string{"Authorization": *owner.Token}))).StatusCode)
 	assert.Equal(t, 201, lo.Must(tests.App.Test(shortenInGroupRequest("nf404", *owner.Token))).StatusCode)
 
@@ -177,4 +182,53 @@ func TestUrlsRoute_GroupNameWithLeadingZeroIsRejected(t *testing.T) {
 	owner := tests.TestUtil_CreateUser(t, "leading-zero-owner@test.com", "123456")
 	resp := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"0lead"}`, map[string]string{"Authorization": *owner.Token})))
 	assert.Equal(t, 422, resp.StatusCode)
+}
+
+func TestUrlsRoute_GroupsRequirePro(t *testing.T) {
+	user := tests.TestUtil_CreateUser(t, "group-free@test.com", "123456")
+	assert.Equal(t, "free", user.Tier)
+
+	post := func(path string, body string, header string, value string) int {
+		req := httptest.NewRequest("POST", path, bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json; charset=UTF-8")
+		req.Header.Set(header, value)
+		return lo.Must(tests.App.Test(req)).StatusCode
+	}
+	createGroup := func() int {
+		body := `{"short_path":"freeGrp","creator_id":` + strconv.FormatUint(user.ID, 10) + `}`
+		return post("/api/v1/urls/groups", body, "X-API-Key", config.AdminApiKey)
+	}
+	shorten := func(path string) int {
+		return post(path, `{"long_url":"https://example.com/tier"}`, "Authorization", *user.Token)
+	}
+
+	// free: groups blocked, plain urls fine
+	assert.Equal(t, 403, createGroup())
+	assert.Equal(t, 201, shorten("/api/v1/urls"))
+
+	// pro: groups work
+	tests.TestUtil_SetUserTier(t, user.ID, "pro")
+	assert.Equal(t, 201, createGroup())
+	assert.Equal(t, 201, shorten("/api/v1/urls/groups/freeGrp/shorten"))
+
+	// downgraded: grouped urls blocked again
+	tests.TestUtil_SetUserTier(t, user.ID, "free")
+	assert.Equal(t, 403, shorten("/api/v1/urls/groups/freeGrp/shorten"))
+	assert.Equal(t, 403, shorten("/api/v1/urls/groups/freeGrp/shorten/abc123"))
+}
+
+func TestUsersRoute_UpdateTier(t *testing.T) {
+	user := tests.TestUtil_CreateUser(t, "tier-update@test.com", "123456")
+	patch := func(userID string, body string, apiKey string) int {
+		req := httptest.NewRequest("PATCH", "/api/v1/users/"+userID+"/tier", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json; charset=UTF-8")
+		req.Header.Set("X-API-Key", apiKey)
+		return lo.Must(tests.App.Test(req)).StatusCode
+	}
+	id := strconv.FormatUint(user.ID, 10)
+
+	assert.Equal(t, 401, patch(id, `{"tier":"pro"}`, ""))
+	assert.Equal(t, 422, patch(id, `{"tier":"platinum"}`, config.AdminApiKey))
+	assert.Equal(t, 404, patch("999999", `{"tier":"pro"}`, config.AdminApiKey))
+	assert.Equal(t, 200, patch(id, `{"tier":"trial"}`, config.AdminApiKey))
 }

@@ -75,6 +75,7 @@ func (c *UsersController) Create(email string, password string) (user *models.Us
 	user = &models.User{
 		Email:    email,
 		Password: security.HashPassword(password),
+		Tier:     models.TierFree,
 	}
 	res := c.db.Create(user)
 	if res.Error != nil {
@@ -123,4 +124,16 @@ func (c *UsersController) Update(userID uint64, password string) (user *models.U
 	}
 	token = security.CreateJWTFromUser(user)
 	return
+}
+
+// UpdateTier sets the account tier of a user
+func (c *UsersController) UpdateTier(userID uint64, tier models.AccountTier) (*models.User, error) {
+	user := &models.User{}
+	if err := c.db.First(user, userID).Error; err != nil {
+		return nil, err
+	}
+	if err := c.db.Model(user).Update("tier", tier).Error; err != nil {
+		return nil, err
+	}
+	return user, nil
 }
