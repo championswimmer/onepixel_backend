@@ -121,6 +121,8 @@ func TestUrlsRoute_UserCreatedGroupIsOwnedByCreator(t *testing.T) {
 
 	owner := tests.TestUtil_CreateUser(t, "self-group-owner@test.com", "123456")
 	other := tests.TestUtil_CreateUser(t, "self-group-other@test.com", "123456")
+	tests.TestUtil_SetUserTier(t, owner.ID, "pro")
+	tests.TestUtil_SetUserTier(t, other.ID, "pro")
 
 	// a regular user (JWT only, no admin key) can create a group and becomes its owner
 	resp := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"ownGrp1"}`, map[string]string{"Authorization": *owner.Token})))
@@ -160,6 +162,7 @@ func TestRedirect_GroupedUrlNotFound(t *testing.T) {
 	t.Cleanup(tests.TestUtil_FlushEventsDb)
 
 	owner := tests.TestUtil_CreateUser(t, "redirect-404-owner@test.com", "123456")
+	tests.TestUtil_SetUserTier(t, owner.ID, "pro")
 	assert.Equal(t, 201, lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"nf404"}`, map[string]string{"Authorization": *owner.Token}))).StatusCode)
 	assert.Equal(t, 201, lo.Must(tests.App.Test(shortenInGroupRequest("nf404", *owner.Token))).StatusCode)
 
