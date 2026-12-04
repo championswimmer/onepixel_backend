@@ -38,6 +38,12 @@ type EventRedirectData struct {
 	Referer    string
 }
 
+// GroupedShortURL is the short_url that redirect events of a grouped URL are logged under
+// (ungrouped URLs are logged under their bare shortcode). Hits are counted by the same key.
+func GroupedShortURL(group string, shortcode string) string {
+	return group + "/" + shortcode
+}
+
 // synced is a synchronized locker to access user-specific views
 var synced = lo.Synchronize()
 
