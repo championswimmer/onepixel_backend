@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"onepixel_backend/src/config"
 	"onepixel_backend/src/db"
@@ -95,4 +96,60 @@ func TestUrlsRoute_GroupedUrls(t *testing.T) {
 	err = db.GetEventsDB().Model(&models.EventRedirect{}).Where("short_url = ?", "grpE2E/grp123").Count(&redirectCount).Error
 	assert.Nil(t, err)
 	assert.GreaterOrEqual(t, redirectCount, int64(1))
+}
+
+func createGroupRequest(body string, headers map[string]string) *http.Request {
+	req := httptest.NewRequest("POST", "/api/v1/urls/groups", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json; charset=UTF-8")
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	return req
+}
+
+func shortenInGroupRequest(group string, token string) *http.Request {
+	req := httptest.NewRequest("POST", "/api/v1/urls/groups/"+group+"/shorten", bytes.NewBufferString(`{"long_url":"https://example.com/owned"}`))
+	req.Header.Set("Content-Type", "application/json; charset=UTF-8")
+	req.Header.Set("Authorization", token)
+	return req
+}
+
+func TestUrlsRoute_UserCreatedGroupIsOwnedByCreator(t *testing.T) {
+	t.Cleanup(tests.TestUtil_FlushEventsDb)
+
+	owner := tests.TestUtil_CreateUser(t, "self-group-owner@test.com", "123456")
+	other := tests.TestUtil_CreateUser(t, "self-group-other@test.com", "123456")
+
+	// a regular user (JWT only, no admin key) can create a group and becomes its owner
+	resp := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"ownGrp1"}`, map[string]string{"Authorization": *owner.Token})))
+	assert.Equal(t, 201, resp.StatusCode)
+	var group dtos.UrlGroupResponse
+	assert.Nil(t, json.Unmarshal(lo.Must(io.ReadAll(resp.Body)), &group))
+	assert.Equal(t, "ownGrp1", group.ShortPath)
+	assert.Equal(t, owner.ID, group.CreatorID)
+
+	// the owner can add URLs, anyone else cannot
+	assert.Equal(t, 201, lo.Must(tests.App.Test(shortenInGroupRequest("ownGrp1", *owner.Token))).StatusCode)
+	assert.Equal(t, 403, lo.Must(tests.App.Test(shortenInGroupRequest("ownGrp1", *other.Token))).StatusCode)
+
+	// creating the same group again conflicts, even for another user
+	dup := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"ownGrp1"}`, map[string]string{"Authorization": *other.Token})))
+	assert.Equal(t, 409, dup.StatusCode)
+
+	// a user cannot create a group on behalf of someone else
+	spoofBody := `{"short_path":"ownGrp2","creator_id":` + strconv.FormatUint(owner.ID, 10) + `}`
+	spoof := lo.Must(tests.App.Test(createGroupRequest(spoofBody, map[string]string{"Authorization": *other.Token})))
+	assert.Equal(t, 403, spoof.StatusCode)
+
+	// no credentials at all
+	anon := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"ownGrp3"}`, nil)))
+	assert.Equal(t, 401, anon.StatusCode)
+
+	// invalid group name
+	bad := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"bad group!"}`, map[string]string{"Authorization": *owner.Token})))
+	assert.Equal(t, 422, bad.StatusCode)
+
+	// admin key alone still needs creator_id
+	noOwner := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"ownGrp4"}`, map[string]string{"X-API-Key": config.AdminApiKey})))
+	assert.Equal(t, 422, noOwner.StatusCode)
 }

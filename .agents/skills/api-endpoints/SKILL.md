@@ -35,7 +35,7 @@ Source: `src/routes/api/urls.go`
 | ------- | ----------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
 | `GET`   | `/urls`                                   | **JWT** (optional) + **X-API-Key** (optional) | Get all URLs. Admin can filter by `?userid=`. Returns 401 if neither auth.  |
 | `GET`   | `/urls/groups`                            | **JWT** (required)                         | Get URL groups created by the authenticated user.                           |
-| `POST`  | `/urls/groups`                            | **X-API-Key** (required)                   | Create a URL group. Requires `short_path` and `creator_id`.                 |
+| `POST`  | `/urls/groups`                            | **JWT** or **X-API-Key** (one required)    | Create a URL group; the caller becomes its owner. Admin may pass `creator_id` to create on behalf of a user (403 if a non-admin passes someone else's id). |
 | `POST`  | `/urls/groups/{group}/shorten`            | **JWT** (required)                         | Create a random short URL inside a group the user owns.                     |
 | `POST`  | `/urls/groups/{group}/shorten/{shortcode}`| **JWT** (required)                         | Create a specific short URL inside a group the user owns.                   |
 | `GET`   | `/urls/groups/{group}/{shortcode}`        | None                                       | Get URL info (long URL + hit count) for a grouped short URL.               |
@@ -76,5 +76,5 @@ Source: `src/server/server.go`
 Only these endpoints require or accept the `X-API-Key` header:
 
 - `POST /api/v1/users` – **required** (admin-only user registration)
-- `POST /api/v1/urls/groups` – **required** (admin-only group creation)
+- `POST /api/v1/urls/groups` – **optional** (admin may create a group on behalf of any user via `creator_id`; regular users use their JWT)
 - `GET  /api/v1/urls` – **optional** (admin access to query any user's URLs)

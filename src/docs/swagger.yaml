@@ -3,6 +3,9 @@ definitions:
   dtos.CreateUrlGroupRequest:
     properties:
       creator_id:
+        description: |-
+          CreatorID is optional for authenticated users (defaults to the caller, and must match if given).
+          It is required only when an admin API key is used without a user JWT.
         type: integer
       short_path:
         type: string
@@ -227,10 +230,33 @@ paths:
       tags:
       - urls
   /urls/groups:
+    get:
+      description: Get all URL groups created by the authenticated user
+      operationId: get-url-groups
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dtos.UrlGroupResponse'
+            type: array
+        "500":
+          description: something went wrong
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+      security:
+      - BearerToken: []
+      summary: Get URL groups for the current user
+      tags:
+      - urls
     post:
       consumes:
       - application/json
-      description: Create a URL group for a specific user
+      description: |-
+        Create a URL group. The authenticated user becomes the owner of the group, and only the owner can add URLs to it.
+        An admin (X-API-Key) may instead create a group on behalf of any user by passing `creator_id`.
       operationId: create-url-group
       parameters:
       - description: URL group
@@ -250,6 +276,14 @@ paths:
           description: The request body is not valid
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
+        "401":
+          description: Neither a valid JWT nor admin key provided
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "403":
+          description: creator_id does not match the authenticated user
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
         "409":
           description: URL group already exists
           schema:
@@ -259,8 +293,39 @@ paths:
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
       security:
+      - BearerToken: []
       - APIKeyAuth: []
       summary: Create URL group
+      tags:
+      - urls
+  /urls/groups/{group}/{shortcode}:
+    get:
+      consumes:
+      - application/json
+      description: Get URL info for a URL in a specific group
+      parameters:
+      - description: URL group
+        in: path
+        name: group
+        required: true
+        type: string
+      - description: Shortcode
+        in: path
+        name: shortcode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dtos.UrlInfoResponse'
+        "404":
+          description: URL or group not found
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+      summary: Get grouped URL info
       tags:
       - urls
   /urls/groups/{group}/shorten:

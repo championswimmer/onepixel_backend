@@ -10,7 +10,8 @@ export interface CreateUrlRequest {
 
 export interface CreateUrlGroupRequest {
   short_path: string
-  creator_id: number
+  // optional: the authenticated user becomes the group owner
+  creator_id?: number
 }
 
 export interface UpdateUserRequest {

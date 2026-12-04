@@ -41,7 +41,7 @@ The implementation should preserve current behavior for existing short URLs whil
 - Group ownership is enforced:
   - each group has a `CreatorID`
   - only the owner can create grouped URLs inside that group
-- Group creation is admin-only and sets:
+- Group creation by any authenticated user (JWT) makes that user the owner; an admin key may also create on behalf of a user via `creator_id`. It sets:
   - group ID / shortPath
   - owning creator/user
 

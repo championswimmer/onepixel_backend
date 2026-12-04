@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useAuth } from '../composables/useAuth'
 import { createUrlGroup } from '../api/urls'
 import type { UrlGroupResponse } from '../types'
-
-const { user } = useAuth()
 
 const shortPath = ref('')
 const loading = ref(false)
@@ -19,7 +16,6 @@ async function handleSubmit() {
   try {
     result.value = await createUrlGroup({
       short_path: shortPath.value.trim(),
-      creator_id: user.value!.id,
     })
   } catch (e: any) {
     error.value = e.message || 'Failed to create group'

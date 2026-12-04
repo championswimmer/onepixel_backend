@@ -24,7 +24,7 @@ func UrlsRoute() func(router fiber.Router) {
 	return func(router fiber.Router) {
 		router.Get("/", security.OptionalJwtAuthMiddleware, security.OptionalAdminApiKeyAuthMiddleware, getAllUrls)
 		router.Get("/groups", security.MandatoryJwtAuthMiddleware, getUrlGroups)
-		router.Post("/groups", security.MandatoryAdminApiKeyAuthMiddleware, createUrlGroup)
+		router.Post("/groups", security.OptionalJwtAuthMiddleware, security.OptionalAdminApiKeyAuthMiddleware, createUrlGroup)
 		router.Post("/groups/:group/shorten", security.MandatoryJwtAuthMiddleware, createGroupedRandomUrl)
 		router.Post("/groups/:group/shorten/:shortcode", security.MandatoryJwtAuthMiddleware, createGroupedSpecificUrl)
 		router.Get("/groups/:group/:shortcode", getGroupedUrlInfo)
@@ -200,7 +200,8 @@ func createSpecificUrl(ctx *fiber.Ctx) error {
 // createUrlGroup
 //
 //	@Summary		Create URL group
-//	@Description	Create a URL group for a specific user
+//	@Description	Create a URL group. The authenticated user becomes the owner of the group, and only the owner can add URLs to it.
+//	@Description	An admin (X-API-Key) may instead create a group on behalf of any user by passing `creator_id`.
 //	@ID				create-url-group
 //	@Tags			urls
 //	@Accept			json
@@ -208,22 +209,45 @@ func createSpecificUrl(ctx *fiber.Ctx) error {
 //	@Param			urlGroup	body		dtos.CreateUrlGroupRequest	true	"URL group"
 //	@Success		201			{object}	dtos.UrlGroupResponse
 //	@Failure		400			{object}	dtos.ErrorResponse	"The request body is not valid"
+//	@Failure		401			{object}	dtos.ErrorResponse	"Neither a valid JWT nor admin key provided"
+//	@Failure		403			{object}	dtos.ErrorResponse	"creator_id does not match the authenticated user"
 //	@Failure		409			{object}	dtos.ErrorResponse	"URL group already exists"
 //	@Failure		422			{object}	dtos.ErrorResponse	"invalid group"
 //	@Router			/urls/groups [post]
+//	@Security		BearerToken
 //	@Security		APIKeyAuth
 func createUrlGroup(ctx *fiber.Ctx) error {
+	userObj := ctx.Locals(config.LOCALS_USER)
+	isAdmin, _ := ctx.Locals(config.LOCALS_ADMIN).(bool)
+	if userObj == nil && !isAdmin {
+		return ctx.Status(fiber.StatusUnauthorized).JSON(dtos.CreateErrorResponse(fiber.StatusUnauthorized, "unauthorised: neither admin key nor auth header provided"))
+	}
+
 	cur, parseErr := parsers.ParseBody[dtos.CreateUrlGroupRequest](ctx)
 	if parseErr != nil {
 		return parsers.SendParsingError(ctx, parseErr)
 	}
 
-	validErr := validators.ValidateCreateUrlGroupDtoRequest(cur)
+	validErr := validators.ValidateCreateUrlGroupRequest(cur.ShortPath)
 	if validErr != nil {
 		return validators.SendValidationError(ctx, validErr)
 	}
 
-	urlGroup, createErr := urlsController.CreateUrlGroup(cur.ShortPath, cur.CreatorID)
+	// the creator of the group becomes its owner
+	ownerID := cur.CreatorID
+	if user, ok := userObj.(*models.User); ok {
+		if ownerID == 0 {
+			ownerID = user.ID
+		} else if ownerID != user.ID && !isAdmin {
+			return ctx.Status(fiber.StatusForbidden).JSON(dtos.CreateErrorResponse(fiber.StatusForbidden, "creator_id does not match the authenticated user"))
+		}
+	}
+	if ownerID == 0 {
+		// admin key without a user to default to
+		return validators.SendValidationError(ctx, validators.ValidateCreateUrlGroupDtoRequest(cur))
+	}
+
+	urlGroup, createErr := urlsController.CreateUrlGroup(cur.ShortPath, ownerID)
 	if createErr != nil {
 		return sendUrlControllerError(ctx, createErr)
 	}
