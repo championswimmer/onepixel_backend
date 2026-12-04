@@ -19,7 +19,7 @@ type UpdateUserRequest struct {
 }
 
 type UpdateUserTierRequest struct {
-	Tier string `json:"tier" example:"pro" enums:"free,trial,pro"`
+	Tier string `json:"tier" example:"pro"`
 }
 
 /// Responses
@@ -27,7 +27,7 @@ type UpdateUserTierRequest struct {
 type UserResponse struct {
 	ID    uint64  `json:"id" example:"1"`
 	Email string  `json:"email" example:"user@test.com"`
-	Tier  string  `json:"tier" example:"free" enums:"free,trial,pro"`
+	Tier  string  `json:"tier" example:"free"`
 	Token *string `json:"token" example:"<JWT_TOKEN>"`
 }
 

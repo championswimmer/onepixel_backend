@@ -814,11 +814,6 @@
             "properties": {
                 "tier": {
                     "type": "string",
-                    "enum": [
-                        "free",
-                        "trial",
-                        "pro"
-                    ],
                     "example": "pro"
                 }
             }
@@ -878,11 +873,6 @@
                 },
                 "tier": {
                     "type": "string",
-                    "enum": [
-                        "free",
-                        "trial",
-                        "pro"
-                    ],
                     "example": "free"
                 },
                 "token": {

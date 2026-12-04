@@ -816,11 +816,6 @@ const docTemplate = `{
             "properties": {
                 "tier": {
                     "type": "string",
-                    "enum": [
-                        "free",
-                        "trial",
-                        "pro"
-                    ],
                     "example": "pro"
                 }
             }
@@ -880,11 +875,6 @@ const docTemplate = `{
                 },
                 "tier": {
                     "type": "string",
-                    "enum": [
-                        "free",
-                        "trial",
-                        "pro"
-                    ],
                     "example": "free"
                 },
                 "token": {

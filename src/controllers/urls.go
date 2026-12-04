@@ -115,9 +115,6 @@ func (c *UrlsController) CreateSpecificShortUrl(shortUrl string, longUrl string,
 }
 
 func (c *UrlsController) CreateSpecificShortUrlInGroup(shortUrl string, longUrl string, userId uint64, urlGroupID uint64) (url *models.Url, err error) {
-	if err := c.ensureUrlGroupAccess(urlGroupID, userId); err != nil {
-		return nil, err
-	}
 	if err := c.ensureUrlGroupOwnership(urlGroupID, userId); err != nil {
 		return nil, err
 	}
@@ -147,9 +144,6 @@ func (c *UrlsController) CreateRandomShortUrl(longUrl string, userId uint64) (ur
 }
 
 func (c *UrlsController) CreateRandomShortUrlInGroup(longUrl string, userId uint64, urlGroupID uint64) (url *models.Url, err error) {
-	if err := c.ensureUrlGroupAccess(urlGroupID, userId); err != nil {
-		return nil, err
-	}
 	if err := c.ensureUrlGroupOwnership(urlGroupID, userId); err != nil {
 		return nil, err
 	}
@@ -197,7 +191,7 @@ func (c *UrlsController) GetUrlWithShortCodeInGroup(shortcode string, urlGroupID
 }
 
 func (c *UrlsController) CreateUrlGroup(groupName string, userId uint64) (urlGroup *models.UrlGroup, err error) {
-	if err := c.ensureUserCanUseGroups(userId); err != nil {
+	if err := c.ensureProTier(userId); err != nil {
 		return nil, err
 	}
 
@@ -274,6 +268,9 @@ func (c *UrlsController) ensureUrlGroupOwnership(urlGroupID uint64, userID uint6
 	if urlGroupID == _defaultUrlGroupId {
 		return nil
 	}
+	if err := c.ensureProTier(userID); err != nil {
+		return err
+	}
 
 	urlGroup := &models.UrlGroup{}
 	res := c.db.First(urlGroup, urlGroupID)
@@ -289,24 +286,11 @@ func (c *UrlsController) ensureUrlGroupOwnership(urlGroupID uint64, userID uint6
 	return nil
 }
 
-// ensureUrlGroupAccess checks that the user's tier allows using the given group.
-// The default (ungrouped) group is available to every tier.
-func (c *UrlsController) ensureUrlGroupAccess(urlGroupID uint64, userID uint64) error {
-	if urlGroupID == _defaultUrlGroupId {
-		return nil
-	}
-	return c.ensureUserCanUseGroups(userID)
-}
-
-// ensureUserCanUseGroups returns UrlGroupTierError unless the user's tier allows groups
-func (c *UrlsController) ensureUserCanUseGroups(userID uint64) error {
+// ensureProTier returns UrlGroupTierError unless the user's tier allows groups
+func (c *UrlsController) ensureProTier(userID uint64) error {
 	user := &models.User{}
-	res := c.db.Select("id", "tier").Where("id = ?", userID).First(user)
-	if res.Error != nil {
-		if errors.Is(res.Error, gorm.ErrRecordNotFound) {
-			return UrlGroupTierError
-		}
-		return res.Error
+	if err := c.db.Select("tier").First(user, userID).Error; err != nil {
+		return err
 	}
 	if !user.Tier.CanUseGroups() {
 		return UrlGroupTierError

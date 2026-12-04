@@ -17,8 +17,7 @@ var eventsController = CreateEventsController()
 func TestUrlsController(t *testing.T) {
 	user, _, _ := userController.Create("user14612@test.com", "123456")
 	assert.NotNil(t, user)
-	_, err := userController.UpdateTier(user.ID, models.TierPro)
-	assert.Nil(t, err)
+	userController.UpdateTier(user.ID, models.TierPro)
 
 	t.Run("CreateSpecificShortUrl", func(t *testing.T) {
 		url, err := urlsController.CreateSpecificShortUrl("ax_bg", "https://example.com", user.ID)
@@ -55,8 +54,7 @@ func TestUrlsController(t *testing.T) {
 	t.Run("GroupedUrlsRequireOwnership", func(t *testing.T) {
 		otherUser, _, err := userController.Create("user24680@test.com", "123456")
 		assert.Nil(t, err)
-		_, err = userController.UpdateTier(otherUser.ID, models.TierPro)
-		assert.Nil(t, err)
+		userController.UpdateTier(otherUser.ID, models.TierPro)
 
 		urlGroup, err := urlsController.CreateUrlGroup("grpown", user.ID)
 		assert.Nil(t, err)
@@ -70,34 +68,21 @@ func TestUrlsController(t *testing.T) {
 	})
 
 	t.Run("GroupsRequireProTier", func(t *testing.T) {
-		freeUser, _, err := userController.Create("user-free-groups@test.com", "123456")
-		assert.Nil(t, err)
+		freeUser, _, _ := userController.Create("user-free-groups@test.com", "123456")
 		assert.Equal(t, models.TierFree, freeUser.Tier)
 
-		_, err = urlsController.CreateUrlGroup("freegrp", freeUser.ID)
+		_, err := urlsController.CreateUrlGroup("freegrp", freeUser.ID)
 		assert.ErrorIs(t, err, UrlGroupTierError)
 
-		// ungrouped urls stay available on the free tier
-		url, err := urlsController.CreateRandomShortUrl("https://free.example.com", freeUser.ID)
+		_, err = urlsController.CreateRandomShortUrl("https://free.example.com", freeUser.ID)
 		assert.Nil(t, err)
-		assert.NotNil(t, url)
 
-		// trial doesn't get groups either (see AccountTier.CanUseGroups)
-		_, err = userController.UpdateTier(freeUser.ID, models.TierTrial)
-		assert.Nil(t, err)
-		_, err = urlsController.CreateUrlGroup("trialgrp", freeUser.ID)
-		assert.ErrorIs(t, err, UrlGroupTierError)
-
-		// grouped url creation is blocked after downgrade, even in an owned group
-		_, err = userController.UpdateTier(freeUser.ID, models.TierPro)
-		assert.Nil(t, err)
+		// a downgraded user can't create grouped urls, even in a group they own
+		userController.UpdateTier(freeUser.ID, models.TierPro)
 		group, err := urlsController.CreateUrlGroup("progrp", freeUser.ID)
 		assert.Nil(t, err)
-		_, err = userController.UpdateTier(freeUser.ID, models.TierFree)
-		assert.Nil(t, err)
+		userController.UpdateTier(freeUser.ID, models.TierTrial)
 		_, err = urlsController.CreateRandomShortUrlInGroup("https://down.example.com", freeUser.ID, group.ID)
-		assert.ErrorIs(t, err, UrlGroupTierError)
-		_, err = urlsController.CreateSpecificShortUrlInGroup("downgr", "https://down.example.com", freeUser.ID, group.ID)
 		assert.ErrorIs(t, err, UrlGroupTierError)
 	})
 

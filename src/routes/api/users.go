@@ -182,10 +182,10 @@ func updateUserTier(ctx *fiber.Ctx) error {
 	}
 
 	user, err := usersController.UpdateTier(userID, models.AccountTier(u.Tier))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ctx.Status(fiber.StatusNotFound).JSON(dtos.CreateErrorResponse(fiber.StatusNotFound, "user not found"))
+	}
 	if err != nil {
-		if errors.Is(err, controllers.UserNotFoundError) {
-			return ctx.Status(fiber.StatusNotFound).JSON(dtos.CreateErrorResponse(fiber.StatusNotFound, "user not found"))
-		}
 		return ctx.Status(fiber.StatusInternalServerError).JSON(dtos.CreateErrorResponse(fiber.StatusInternalServerError, "something went wrong"))
 	}
 

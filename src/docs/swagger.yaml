@@ -46,10 +46,6 @@ definitions:
   dtos.UpdateUserTierRequest:
     properties:
       tier:
-        enum:
-        - free
-        - trial
-        - pro
         example: pro
         type: string
     type: object
@@ -92,10 +88,6 @@ definitions:
         example: 1
         type: integer
       tier:
-        enum:
-        - free
-        - trial
-        - pro
         example: free
         type: string
       token:
