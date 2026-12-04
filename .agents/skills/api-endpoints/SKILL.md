@@ -43,6 +43,8 @@ Source: `src/routes/api/urls.go`
 | `PUT`   | `/urls/{shortcode}`                       | **JWT** (required)                         | Create a short URL with a specific shortcode. 409 if exists, 403 if forbidden. |
 | `GET`   | `/urls/{shortcode}`                       | None                                       | Get URL info (long URL + hit count). 404 if not found.                      |
 
+Group names use the radix64 alphabet (max 10 chars) and may not start with `0`: a group's ID is its name decoded, so `0A` and `A` would be the same group, and `0` is the default group. Redirects rely on this to find a grouped URL with a single query.
+
 ## Stats endpoints (`/api/v1/stats`)
 
 Source: `src/routes/api/stats.go`

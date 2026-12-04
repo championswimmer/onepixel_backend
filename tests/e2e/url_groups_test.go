@@ -153,3 +153,28 @@ func TestUrlsRoute_UserCreatedGroupIsOwnedByCreator(t *testing.T) {
 	noOwner := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"ownGrp4"}`, map[string]string{"X-API-Key": config.AdminApiKey})))
 	assert.Equal(t, 422, noOwner.StatusCode)
 }
+
+func TestRedirect_GroupedUrlNotFound(t *testing.T) {
+	t.Cleanup(tests.TestUtil_FlushEventsDb)
+
+	owner := tests.TestUtil_CreateUser(t, "redirect-404-owner@test.com", "123456")
+	assert.Equal(t, 201, lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"nf404"}`, map[string]string{"Authorization": *owner.Token}))).StatusCode)
+	assert.Equal(t, 201, lo.Must(tests.App.Test(shortenInGroupRequest("nf404", *owner.Token))).StatusCode)
+
+	for name, path := range map[string]string{
+		"unknown group":                "nogroup/abc",
+		"unknown shortcode in group":   "nf404/nocode",
+		"group name with leading zero": "0nf404/abc",
+		"default group as a path":      "0/abc",
+		"shortcode of another group":   "grpE2E/nocode",
+	} {
+		resp := lo.Must(tests.MainApp.Test(httptest.NewRequest("GET", config.RedirUrlBase+path, nil)))
+		assert.Equal(t, 404, resp.StatusCode, name)
+	}
+}
+
+func TestUrlsRoute_GroupNameWithLeadingZeroIsRejected(t *testing.T) {
+	owner := tests.TestUtil_CreateUser(t, "leading-zero-owner@test.com", "123456")
+	resp := lo.Must(tests.App.Test(createGroupRequest(`{"short_path":"0lead"}`, map[string]string{"Authorization": *owner.Token})))
+	assert.Equal(t, 422, resp.StatusCode)
+}

@@ -3,10 +3,12 @@ package redirect
 import (
 	"errors"
 	"github.com/gofiber/fiber/v2"
+	"github.com/samber/lo"
 	"onepixel_backend/src/controllers"
 	"onepixel_backend/src/db/models"
 	"onepixel_backend/src/dtos"
 	"onepixel_backend/src/server/validators"
+	"onepixel_backend/src/utils"
 	"onepixel_backend/src/utils/applogger"
 	"strings"
 )
@@ -38,7 +40,7 @@ func redirectShortCode(ctx *fiber.Ctx) error {
 		return sendRedirectError(ctx, urlErr)
 	}
 
-	return redirectToDestination(ctx, url, nil)
+	return redirectToDestination(ctx, url, url.ShortURL)
 }
 
 func redirectGroupedShortCode(ctx *fiber.Ctx) error {
@@ -54,21 +56,18 @@ func redirectGroupedShortCode(ctx *fiber.Ctx) error {
 		return validators.SendValidationError(ctx, validErr)
 	}
 
-	urlGroup, groupErr := urlsController.GetUrlGroupByShortPath(group)
-	if groupErr != nil {
-		return sendRedirectError(ctx, groupErr)
-	}
-
-	url, urlErr := urlsController.GetUrlWithShortCodeInGroup(shortcode, urlGroup.ID)
+	// a group's ID is its name decoded from radix64 (the name is validated above),
+	// so the URL is found with a single query, without fetching the group first
+	groupID := lo.Must(utils.Radix64Decode(group))
+	url, urlErr := urlsController.GetUrlWithShortCodeInGroup(shortcode, groupID)
 	if urlErr != nil {
 		return sendRedirectError(ctx, urlErr)
 	}
 
-	return redirectToDestination(ctx, url, urlGroup)
+	return redirectToDestination(ctx, url, group+"/"+url.ShortURL)
 }
 
-func redirectToDestination(ctx *fiber.Ctx, url *models.Url, urlGroup *models.UrlGroup) error {
-	canonicalShortURL := controllers.CanonicalShortURL(urlGroup, url.ShortURL)
+func redirectToDestination(ctx *fiber.Ctx, url *models.Url, canonicalShortURL string) error {
 	eventsController.LogRedirectAsync(&controllers.EventRedirectData{
 		ShortUrlID: url.ID,
 		UrlGroupID: url.UrlGroupID,
