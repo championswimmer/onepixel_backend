@@ -4,6 +4,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"onepixel_backend/src/dtos"
 	"onepixel_backend/src/utils"
+	"strings"
 )
 
 var mandatoryUrlDtoFieldError = &ValidationError{
@@ -55,7 +56,7 @@ func ValidateRedirectShortCodeRequest(shortcode string) *ValidationError {
 }
 
 func ValidateRedirectGroupRequest(group string) *ValidationError {
-	return validateRadix64Token(group, invalidUrlGroupError)
+	return validateGroupName(group, invalidUrlGroupError)
 }
 
 func ValidateCreateShortCodeRequest(shortcode string) *ValidationError {
@@ -63,7 +64,18 @@ func ValidateCreateShortCodeRequest(shortcode string) *ValidationError {
 }
 
 func ValidateCreateUrlGroupRequest(group string) *ValidationError {
-	return validateRadix64Token(group, invalidCreateUrlGroupError)
+	return validateGroupName(group, invalidCreateUrlGroupError)
+}
+
+// validateGroupName makes sure a group name has exactly one spelling.
+// A group's ID is its name decoded from radix64, and leading zeros don't change
+// that value ("0A" and "A" are the same group), so names may not start with '0'.
+// This also rules out "0", which is the default group.
+func validateGroupName(group string, err *ValidationError) *ValidationError {
+	if strings.HasPrefix(group, "0") {
+		return err
+	}
+	return validateRadix64Token(group, err)
 }
 
 func validateRadix64Token(token string, err *ValidationError) *ValidationError {

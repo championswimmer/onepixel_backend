@@ -13,7 +13,9 @@ type CreateUrlRequest struct {
 
 type CreateUrlGroupRequest struct {
 	ShortPath string `json:"short_path"`
-	CreatorID uint64 `json:"creator_id"`
+	// CreatorID is optional for authenticated users (defaults to the caller, and must match if given).
+	// It is required only when an admin API key is used without a user JWT.
+	CreatorID uint64 `json:"creator_id,omitempty"`
 }
 
 /// Responses

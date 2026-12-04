@@ -111,13 +111,49 @@ const docTemplate = `{
             }
         },
         "/urls/groups": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Get all URL groups created by the authenticated user",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "urls"
+                ],
+                "summary": "Get URL groups for the current user",
+                "operationId": "get-url-groups",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dtos.UrlGroupResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "something went wrong",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
+                    {
+                        "BearerToken": []
+                    },
                     {
                         "APIKeyAuth": []
                     }
                 ],
-                "description": "Create a URL group for a specific user",
+                "description": "Create a URL group. The authenticated user becomes the owner of the group, and only the owner can add URLs to it.\nAn admin (X-API-Key) may instead create a group on behalf of any user by passing ` + "`" + `creator_id` + "`" + `.",
                 "consumes": [
                     "application/json"
                 ],
@@ -149,6 +185,18 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "The request body is not valid",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Neither a valid JWT nor admin key provided",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "creator_id does not match the authenticated user",
                         "schema": {
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
@@ -316,6 +364,51 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "invalid shortcode",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/urls/groups/{group}/{shortcode}": {
+            "get": {
+                "description": "Get URL info for a URL in a specific group",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "urls"
+                ],
+                "summary": "Get grouped URL info",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "URL group",
+                        "name": "group",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Shortcode",
+                        "name": "shortcode",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.UrlInfoResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "URL or group not found",
                         "schema": {
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
@@ -594,6 +687,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "creator_id": {
+                    "description": "CreatorID is optional for authenticated users (defaults to the caller, and must match if given).\nIt is required only when an admin API key is used without a user JWT.",
                     "type": "integer"
                 },
                 "short_path": {

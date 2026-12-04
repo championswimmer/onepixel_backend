@@ -48,3 +48,20 @@ func TestValidateCreateShortCodeRequest(t *testing.T) {
 		assert.Equal(t, invalidCreateShortCodeError, ValidateCreateShortCodeRequest("bad!"))
 	})
 }
+
+func TestGroupNamesHaveASingleSpelling(t *testing.T) {
+	t.Run("AcceptsNamesWithoutLeadingZero", func(t *testing.T) {
+		assert.Nil(t, ValidateCreateUrlGroupRequest("grp0"))
+		assert.Nil(t, ValidateRedirectGroupRequest("grp0"))
+	})
+
+	t.Run("RejectsLeadingZero", func(t *testing.T) {
+		assert.Equal(t, invalidCreateUrlGroupError, ValidateCreateUrlGroupRequest("0grp"))
+		assert.Equal(t, invalidUrlGroupError, ValidateRedirectGroupRequest("0grp"))
+	})
+
+	t.Run("RejectsDefaultGroup", func(t *testing.T) {
+		assert.Equal(t, invalidCreateUrlGroupError, ValidateCreateUrlGroupRequest("0"))
+		assert.Equal(t, invalidUrlGroupError, ValidateRedirectGroupRequest("0"))
+	})
+}
