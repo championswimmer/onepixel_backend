@@ -2,6 +2,7 @@ package validators
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"onepixel_backend/src/controllers"
 	"onepixel_backend/src/dtos"
 	"onepixel_backend/src/utils"
 	"strings"
@@ -42,6 +43,50 @@ func ValidateCreateUrlRequest(dto *dtos.CreateUrlRequest) *ValidationError {
 		return mandatoryUrlDtoFieldError
 	}
 	return nil
+}
+
+// ValidateUpdateUrlRequest checks the body of an update-URL request.
+func ValidateUpdateUrlRequest(dto *dtos.UpdateUrlRequest) *ValidationError {
+	if dto.LongUrl == "" {
+		return mandatoryUrlDtoFieldError
+	}
+	return nil
+}
+
+// ValidateOptionalShortCode accepts an empty short code (meaning a random one) or a valid one.
+func ValidateOptionalShortCode(shortcode string) *ValidationError {
+	if shortcode == "" {
+		return nil
+	}
+	return ValidateCreateShortCodeRequest(shortcode)
+}
+
+// ValidateOptionalGroup accepts an empty group (meaning the default group) or a valid group name.
+func ValidateOptionalGroup(group string) *ValidationError {
+	if group == "" {
+		return nil
+	}
+	return ValidateCreateUrlGroupRequest(group)
+}
+
+// ValidateUrlRef checks a reference to an existing URL: a valid short code and an optional valid group.
+func ValidateUrlRef(ref *dtos.UrlRef) *ValidationError {
+	if err := ValidateOptionalGroup(ref.Group); err != nil {
+		return err
+	}
+	return ValidateCreateShortCodeRequest(ref.ShortCode)
+}
+
+// ValidateCreateUrlParams runs the same checks the HTTP create routes run: long URL required,
+// optional valid short code and optional valid group.
+func ValidateCreateUrlParams(p controllers.CreateUrlParams) *ValidationError {
+	if err := ValidateCreateUrlRequest(&dtos.CreateUrlRequest{LongUrl: p.LongURL}); err != nil {
+		return err
+	}
+	if err := ValidateOptionalShortCode(p.ShortCode); err != nil {
+		return err
+	}
+	return ValidateOptionalGroup(p.Group)
 }
 
 func ValidateCreateUrlGroupDtoRequest(dto *dtos.CreateUrlGroupRequest) *ValidationError {

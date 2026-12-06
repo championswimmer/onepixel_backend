@@ -92,6 +92,11 @@ definitions:
         example: https://billing.stripe.com/p/session/bps_test_123
         type: string
     type: object
+  dtos.UpdateUrlRequest:
+    properties:
+      long_url:
+        type: string
+    type: object
   dtos.UpdateUserRequest:
     properties:
       password:
@@ -121,11 +126,19 @@ definitions:
     type: object
   dtos.UrlResponse:
     properties:
+      created_at:
+        type: string
       creator_id:
         example: 1
         type: integer
+      group:
+        example: teamA
+        type: string
       long_url:
         example: https://www.google.com
+        type: string
+      short_code:
+        example: nhg145
         type: string
       short_url:
         description: Example url will pick up host and protocol(http/https) based
@@ -419,6 +432,60 @@ paths:
       summary: Get URL info
       tags:
       - urls
+    patch:
+      consumes:
+      - application/json
+      description: Change the long URL a short URL redirects to. Only the creator
+        can update a URL; the shortcode and group can not be changed.
+      operationId: update-url
+      parameters:
+      - description: Shortcode
+        in: path
+        name: shortcode
+        required: true
+        type: string
+      - description: Url
+        in: body
+        name: url
+        required: true
+        schema:
+          $ref: '#/definitions/dtos.UpdateUrlRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dtos.UrlResponse'
+        "400":
+          description: The request body is not valid
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "401":
+          description: Not authenticated
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "402":
+          description: Account is read-only
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "403":
+          description: URL does not belong to the user
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "404":
+          description: URL not found
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "422":
+          description: long_url is required or shortcode is invalid
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+      security:
+      - BearerToken: []
+      summary: Update the destination of a short URL
+      tags:
+      - urls
     put:
       consumes:
       - application/json
@@ -573,6 +640,65 @@ paths:
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
       summary: Get grouped URL info
+      tags:
+      - urls
+    patch:
+      consumes:
+      - application/json
+      description: Change the long URL a short URL in a URL group redirects to. Only
+        the creator can update a URL; the shortcode and group can not be changed.
+      operationId: update-grouped-url
+      parameters:
+      - description: URL group
+        in: path
+        name: group
+        required: true
+        type: string
+      - description: Shortcode
+        in: path
+        name: shortcode
+        required: true
+        type: string
+      - description: Url
+        in: body
+        name: url
+        required: true
+        schema:
+          $ref: '#/definitions/dtos.UpdateUrlRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dtos.UrlResponse'
+        "400":
+          description: The request body is not valid
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "401":
+          description: Not authenticated
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "402":
+          description: Account is read-only
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "403":
+          description: URL or URL group does not belong to the user
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "404":
+          description: URL or URL group not found
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "422":
+          description: long_url is required, or group or shortcode is invalid
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+      security:
+      - BearerToken: []
+      summary: Update the destination of a grouped short URL
       tags:
       - urls
   /urls/groups/{group}/shorten:

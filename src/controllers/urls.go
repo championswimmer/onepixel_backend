@@ -62,6 +62,10 @@ var (
 		status:  fiber.ErrForbidden.Code,
 		message: "this shortURL is not allowed to be created",
 	}
+	UrlForbiddenOwnerError = &UrlError{
+		status:  fiber.ErrForbidden.Code,
+		message: "URL does not belong to the user",
+	}
 	UrlGroupForbiddenError = &UrlError{
 		status:  fiber.ErrForbidden.Code,
 		message: "URL group does not belong to the user",
@@ -93,6 +97,10 @@ var (
 	MaxMinuteLinkLimitError = &UrlError{
 		status:  fiber.StatusTooManyRequests,
 		message: "link creation safety limit reached (10 links per minute); contact support to change",
+	}
+	invalidShortCodeError = &UrlError{
+		status:  fiber.StatusUnprocessableEntity,
+		message: "invalid shortcode",
 	}
 	RandomShortUrlExhaustedError = &UrlError{
 		status:  fiber.StatusInternalServerError,
@@ -266,12 +274,12 @@ func (c *UrlsController) GetUrlInfo(shortcode string) (longUrl string, hitCount 
 }
 
 func (c *UrlsController) GetUrlInfoInGroup(shortcode string, urlGroupID uint64) (longUrl string, hitCount int64, err error) {
-	url, err := c.GetUrlWithShortCodeInGroup(shortcode, urlGroupID)
+	url, err := c.getUrlWithGroup(urlGroupID, shortcode)
 	if err != nil {
 		return "", 0, err
 	}
 
-	hitCount, err = c.eventsController.GetRedirectsCountForShortCode(shortcode)
+	hitCount, err = c.eventsController.GetRedirectsCountForUrl(url)
 	if err != nil {
 		return "", 0, err
 	}
@@ -279,17 +287,221 @@ func (c *UrlsController) GetUrlInfoInGroup(shortcode string, urlGroupID uint64) 
 	return url.LongURL, hitCount, nil
 }
 
+// GetUrls lists the URLs of a user (all URLs when userId is nil) with their groups loaded.
 func (c *UrlsController) GetUrls(userId *uint64) ([]models.Url, error) {
-	var urls []models.Url
-	query := c.db.Preload("UrlGroup")
-	if userId != nil {
-		query = query.Where("creator_id=?", *userId)
+	page, err := c.ListUrls(userId, ListUrlsOptions{})
+	if err != nil {
+		return nil, err
 	}
-	res := query.Find(&urls)
+	return page.Urls, nil
+}
+
+// CreateUrlParams are the inputs to CreateUrl.
+type CreateUrlParams struct {
+	LongURL string
+	// ShortCode is the wanted short code; empty means a random one
+	ShortCode string
+	// Group is the name of the URL group to create the URL in; empty means the default group
+	Group string
+}
+
+// ListUrlsOptions filters and pages ListUrls.
+type ListUrlsOptions struct {
+	// Group restricts the list to one URL group by name; nil or empty means all groups
+	Group *string
+	// Limit is the page size; 0 or less means no limit (and Offset is then ignored)
+	Limit  int
+	Offset int
+}
+
+// UrlPage is one page of URLs, with the total count of URLs matching the filter.
+type UrlPage struct {
+	Urls  []models.Url
+	Total int64
+}
+
+// UrlDetails is a URL together with its redirect statistics.
+type UrlDetails struct {
+	Url   *models.Url
+	Stats *models.UrlStats
+}
+
+// GetOwnedUrlGroup looks a URL group up by name and makes sure the user owns it.
+// It returns UrlGroupNotFound or UrlGroupForbiddenError.
+func (c *UrlsController) GetOwnedUrlGroup(userID uint64, group string) (*models.UrlGroup, error) {
+	urlGroup, err := c.GetUrlGroupByShortPath(group)
+	if err != nil {
+		return nil, err
+	}
+	if urlGroup.CreatorID != userID {
+		return nil, UrlGroupForbiddenError
+	}
+	return urlGroup, nil
+}
+
+// CreateUrl creates a short URL for the user. An empty ShortCode generates a random one and an
+// empty Group uses the default group. A named group must be owned by the user. The params are
+// not validated here (see validators.ValidateCreateUrlParams), except that an over-long
+// ShortCode is refused. The returned URL has its UrlGroup set.
+func (c *UrlsController) CreateUrl(userID uint64, p CreateUrlParams) (*models.Url, error) {
+	if len(p.ShortCode) > utils.MaxSafeStringLength {
+		return nil, invalidShortCodeError
+	}
+
+	var urlGroup *models.UrlGroup
+	if p.Group != "" {
+		var err error
+		if urlGroup, err = c.GetOwnedUrlGroup(userID, p.Group); err != nil {
+			return nil, err
+		}
+	}
+
+	var (
+		createdUrl *models.Url
+		err        error
+	)
+	switch {
+	case urlGroup == nil && p.ShortCode == "":
+		createdUrl, err = c.CreateRandomShortUrl(p.LongURL, userID)
+	case urlGroup == nil:
+		createdUrl, err = c.CreateSpecificShortUrl(p.ShortCode, p.LongURL, userID)
+	case p.ShortCode == "":
+		createdUrl, err = c.CreateRandomShortUrlInGroup(p.LongURL, userID, urlGroup.ID)
+	default:
+		createdUrl, err = c.CreateSpecificShortUrlInGroup(p.ShortCode, p.LongURL, userID, urlGroup.ID)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if urlGroup != nil {
+		createdUrl.UrlGroup = *urlGroup
+	}
+	return createdUrl, nil
+}
+
+// ListUrls lists URLs (of one user, or of everyone when userID is nil) in a stable order
+// (oldest first), with their groups loaded. When opts.Group is set the group must exist and,
+// for a given user, be owned by that user.
+func (c *UrlsController) ListUrls(userID *uint64, opts ListUrlsOptions) (*UrlPage, error) {
+	query := c.db.Model(&models.Url{})
+	if userID != nil {
+		query = query.Where("creator_id = ?", *userID)
+	}
+	if opts.Group != nil && *opts.Group != "" {
+		var (
+			urlGroup *models.UrlGroup
+			err      error
+		)
+		if userID != nil {
+			urlGroup, err = c.GetOwnedUrlGroup(*userID, *opts.Group)
+		} else {
+			urlGroup, err = c.GetUrlGroupByShortPath(*opts.Group)
+		}
+		if err != nil {
+			return nil, err
+		}
+		query = query.Where("url_group_id = ?", urlGroup.ID)
+	}
+
+	// the session makes each use below start from the filters instead of mutating them
+	query = query.Session(&gorm.Session{})
+	page := &UrlPage{}
+	if err := query.Count(&page.Total).Error; err != nil {
+		return nil, err
+	}
+
+	query = query.Preload("UrlGroup").Order("created_at asc, url_group_id asc, id asc")
+	if opts.Limit > 0 {
+		query = query.Limit(opts.Limit)
+		if opts.Offset > 0 {
+			query = query.Offset(opts.Offset)
+		}
+	}
+	if err := query.Find(&page.Urls).Error; err != nil {
+		return nil, err
+	}
+	return page, nil
+}
+
+// getUrlWithGroup finds a URL by group id and short code with its group loaded.
+func (c *UrlsController) getUrlWithGroup(urlGroupID uint64, shortcode string) (*models.Url, error) {
+	url := &models.Url{}
+	res := c.db.Preload("UrlGroup").Where("url_group_id = ? AND short_url = ?", urlGroupID, shortcode).First(url)
+	if res.Error != nil {
+		if errors.Is(res.Error, gorm.ErrRecordNotFound) {
+			return nil, UrlNotFound
+		}
+		return nil, res.Error
+	}
+	return url, nil
+}
+
+// GetOwnedUrl finds a URL by group name (empty for the default group) and short code, with its
+// group loaded, and makes sure the user created it. It returns UrlNotFound, UrlGroupNotFound,
+// UrlGroupForbiddenError or UrlForbiddenOwnerError.
+func (c *UrlsController) GetOwnedUrl(userID uint64, group, shortcode string) (*models.Url, error) {
+	var urlGroupID uint64 = _defaultUrlGroupId
+	if group != "" {
+		urlGroup, err := c.GetOwnedUrlGroup(userID, group)
+		if err != nil {
+			return nil, err
+		}
+		urlGroupID = urlGroup.ID
+	}
+
+	url, err := c.getUrlWithGroup(urlGroupID, shortcode)
+	if err != nil {
+		return nil, err
+	}
+	if url.CreatorID != userID {
+		return nil, UrlForbiddenOwnerError
+	}
+	return url, nil
+}
+
+// GetOwnedUrlDetails is GetOwnedUrl plus the URL's redirect statistics.
+func (c *UrlsController) GetOwnedUrlDetails(userID uint64, group, shortcode string) (*UrlDetails, error) {
+	url, err := c.GetOwnedUrl(userID, group, shortcode)
+	if err != nil {
+		return nil, err
+	}
+	stats, err := c.eventsController.GetRedirectStatsForUrl(url, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	return &UrlDetails{Url: url, Stats: stats}, nil
+}
+
+// UpdateUrl changes the destination (long URL) of a URL the user owns and returns the refreshed
+// URL. The short code and the group can not be changed. Read-only accounts get
+// AccountReadOnlyError. longURL is not validated here (see validators.ValidateUpdateUrlRequest).
+func (c *UrlsController) UpdateUrl(userID uint64, group, shortcode, longURL string) (*models.Url, error) {
+	url, err := c.GetOwnedUrl(userID, group, shortcode)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := c.fetchUserForBilling(userID)
+	if err != nil {
+		return nil, err
+	}
+	if !user.HasActiveBillingAccess() {
+		return nil, AccountReadOnlyError
+	}
+
+	// Url has a composite primary key (shadowing gorm.Model's ID), so address the row explicitly
+	res := c.db.Model(&models.Url{}).
+		Where("url_group_id = ? AND short_url = ? AND creator_id = ?", url.UrlGroupID, url.ShortURL, userID).
+		Update("long_url", longURL)
 	if res.Error != nil {
 		return nil, res.Error
 	}
-	return urls, nil
+	if res.RowsAffected == 0 {
+		return nil, UrlNotFound
+	}
+
+	return c.getUrlWithGroup(url.UrlGroupID, url.ShortURL)
 }
 
 func (c *UrlsController) ensureUrlGroupOwnership(urlGroupID uint64, userID uint64) error {

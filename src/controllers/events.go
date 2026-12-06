@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"fmt"
 	"onepixel_backend/src/db"
 	"onepixel_backend/src/db/models"
@@ -8,6 +9,7 @@ import (
 	"onepixel_backend/src/utils/clientinfo"
 	posthogutil "onepixel_backend/src/utils/posthog"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/oschwald/geoip2-golang"
@@ -151,6 +153,105 @@ func (c *EventsController) GetRedirectsCountForShortCode(shortcode string) (int6
 		return 0, err
 	}
 	return count, nil
+}
+
+// canonicalShortURL is the short_url value the redirect path logs for a URL:
+// `code` for the default group and `group/code` for a grouped URL.
+// url.UrlGroup must be loaded for grouped URLs.
+func canonicalShortURL(url *models.Url) (string, error) {
+	if url.UrlGroupID == _defaultUrlGroupId {
+		return url.ShortURL, nil
+	}
+	if url.UrlGroup.ShortPath == "" {
+		return "", errors.New("url group is not loaded for grouped url")
+	}
+	return url.UrlGroup.ShortPath + "/" + url.ShortURL, nil
+}
+
+// GetRedirectsCountForUrl counts the redirects of a URL by the canonical short_url
+// logged by the redirect path. For a grouped URL url.UrlGroup must be loaded.
+func (c *EventsController) GetRedirectsCountForUrl(url *models.Url) (int64, error) {
+	shortURL, err := canonicalShortURL(url)
+	if err != nil {
+		return 0, err
+	}
+	return c.countRedirects(c.eventDb.Where("short_url = ?", shortURL))
+}
+
+func (c *EventsController) countRedirects(query *gorm.DB) (int64, error) {
+	var count int64
+	if err := query.Model(&models.EventRedirect{}).Count(&count).Error; err != nil {
+		applogger.Error("countRedirects: ", err)
+		return 0, err
+	}
+	return count, nil
+}
+
+const _topBucketsLimit = 5
+
+// GetRedirectStatsForUrl returns the total, rolling 24h/7d/30d (relative to now) hit counts,
+// the last hit time and the top 5 countries and referers of a URL.
+// For a grouped URL url.UrlGroup must be loaded.
+func (c *EventsController) GetRedirectStatsForUrl(url *models.Url, now time.Time) (*models.UrlStats, error) {
+	shortURL, err := canonicalShortURL(url)
+	if err != nil {
+		return nil, err
+	}
+	forUrl := func() *gorm.DB { return c.eventDb.Model(&models.EventRedirect{}).Where("short_url = ?", shortURL) }
+
+	stats := &models.UrlStats{TopCountries: []models.CountBucket{}, TopReferers: []models.CountBucket{}}
+	if stats.TotalHits, err = c.countRedirects(forUrl()); err != nil {
+		return nil, err
+	}
+	windows := []struct {
+		since time.Time
+		into  *int64
+	}{
+		{now.Add(-24 * time.Hour), &stats.HitsLast24h},
+		{now.Add(-7 * 24 * time.Hour), &stats.HitsLast7d},
+		{now.Add(-30 * 24 * time.Hour), &stats.HitsLast30d},
+	}
+	for _, w := range windows {
+		if *w.into, err = c.countRedirects(forUrl().Where("created_at >= ?", w.since)); err != nil {
+			return nil, err
+		}
+	}
+	if stats.TotalHits == 0 {
+		// aggregates over zero rows are not reliable (ClickHouse max() gives the epoch, not NULL)
+		return stats, nil
+	}
+
+	var last models.EventRedirect
+	if err = forUrl().Select("created_at").Order("created_at desc").Take(&last).Error; err != nil {
+		applogger.Error("GetRedirectStatsForUrl: last hit: ", err)
+		return nil, err
+	}
+	stats.LastHitAt = &last.CreatedAt
+
+	if stats.TopCountries, err = c.topBuckets(forUrl(), "location_country"); err != nil {
+		return nil, err
+	}
+	if stats.TopReferers, err = c.topBuckets(forUrl(), "referer"); err != nil {
+		return nil, err
+	}
+	return stats, nil
+}
+
+// topBuckets returns the most frequent non-empty values of a column, most hits first
+func (c *EventsController) topBuckets(query *gorm.DB, column string) ([]models.CountBucket, error) {
+	buckets := []models.CountBucket{}
+	err := query.
+		Select(column + " as bucket_value, count(*) as hits").
+		Where(column + " <> ''").
+		Group(column).
+		Order("hits desc, " + column + " asc").
+		Limit(_topBucketsLimit).
+		Scan(&buckets).Error
+	if err != nil {
+		applogger.Error("topBuckets: ", column, err)
+		return nil, err
+	}
+	return buckets, nil
 }
 
 /*
