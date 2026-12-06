@@ -1,7 +1,6 @@
 package api
 
 import (
-	"errors"
 	"onepixel_backend/src/config"
 	"onepixel_backend/src/controllers"
 	"onepixel_backend/src/db/models"
@@ -28,8 +27,11 @@ func UrlsRoute() func(router fiber.Router) {
 		router.Post("/groups/:group/shorten", security.MandatoryJwtAuthMiddleware, createGroupedRandomUrl)
 		router.Post("/groups/:group/shorten/:shortcode", security.MandatoryJwtAuthMiddleware, createGroupedSpecificUrl)
 		router.Get("/groups/:group/:shortcode", getGroupedUrlInfo)
+		// the grouped route is registered before the single-segment one, like the GET routes
+		router.Patch("/groups/:group/:shortcode", security.MandatoryJwtAuthMiddleware, updateGroupedUrl)
 		router.Post("/", security.MandatoryJwtAuthMiddleware, createRandomUrl)
 		router.Put("/:shortcode", security.MandatoryJwtAuthMiddleware, createSpecificUrl)
+		router.Patch("/:shortcode", security.MandatoryJwtAuthMiddleware, updateUrl)
 		router.Get("/:shortcode", getUrlInfo)
 	}
 }
@@ -135,24 +137,7 @@ func getUrlGroups(ctx *fiber.Ctx) error {
 //	@Router			/urls [post]
 //	@Security		BearerToken
 func createRandomUrl(ctx *fiber.Ctx) error {
-	user := ctx.Locals(config.LOCALS_USER).(*models.User)
-
-	cur, parseErr := parsers.ParseBody[dtos.CreateUrlRequest](ctx)
-	if parseErr != nil {
-		return parsers.SendParsingError(ctx, parseErr)
-	}
-
-	validErr := validators.ValidateCreateUrlRequest(cur)
-	if validErr != nil {
-		return validators.SendValidationError(ctx, validErr)
-	}
-
-	createdUrl, createErr := urlsController.CreateRandomShortUrl(cur.LongUrl, user.ID)
-	if createErr != nil {
-		return sendUrlControllerError(ctx, createErr)
-	}
-
-	return ctx.Status(fiber.StatusCreated).JSON(dtos.CreateUrlResponse(createdUrl))
+	return createUrl(ctx, "", "")
 }
 
 // createSpecificUrl
@@ -175,30 +160,7 @@ func createRandomUrl(ctx *fiber.Ctx) error {
 //	@Router			/urls/{shortcode} [put]
 //	@Security		BearerToken
 func createSpecificUrl(ctx *fiber.Ctx) error {
-	user := ctx.Locals(config.LOCALS_USER).(*models.User)
-
-	cur, parseErr := parsers.ParseBody[dtos.CreateUrlRequest](ctx)
-	if parseErr != nil {
-		return parsers.SendParsingError(ctx, parseErr)
-	}
-
-	validErr := validators.ValidateCreateUrlRequest(cur)
-	if validErr != nil {
-		return validators.SendValidationError(ctx, validErr)
-	}
-
-	shortcode := ctx.Params("shortcode")
-	validErr = validators.ValidateCreateShortCodeRequest(shortcode)
-	if validErr != nil {
-		return validators.SendValidationError(ctx, validErr)
-	}
-
-	createdUrl, createErr := urlsController.CreateSpecificShortUrl(shortcode, cur.LongUrl, user.ID)
-	if createErr != nil {
-		return sendUrlControllerError(ctx, createErr)
-	}
-
-	return ctx.Status(fiber.StatusCreated).JSON(dtos.CreateUrlResponse(createdUrl))
+	return createUrl(ctx, "", ctx.Params("shortcode"))
 }
 
 // createUrlGroup
@@ -282,38 +244,7 @@ func createUrlGroup(ctx *fiber.Ctx) error {
 //	@Router			/urls/groups/{group}/shorten/{shortcode} [post]
 //	@Security		BearerToken
 func createGroupedSpecificUrl(ctx *fiber.Ctx) error {
-	user := ctx.Locals(config.LOCALS_USER).(*models.User)
-	urlGroup, handled, groupErr := getOwnedUrlGroup(ctx, user)
-	if groupErr != nil {
-		return groupErr
-	}
-	if handled {
-		return nil
-	}
-
-	cur, parseErr := parsers.ParseBody[dtos.CreateUrlRequest](ctx)
-	if parseErr != nil {
-		return parsers.SendParsingError(ctx, parseErr)
-	}
-
-	shortcode := ctx.Params("shortcode")
-	validErr := validators.ValidateCreateUrlRequest(cur)
-	if validErr != nil {
-		return validators.SendValidationError(ctx, validErr)
-	}
-
-	validErr = validators.ValidateCreateShortCodeRequest(shortcode)
-	if validErr != nil {
-		return validators.SendValidationError(ctx, validErr)
-	}
-
-	createdUrl, createErr := urlsController.CreateSpecificShortUrlInGroup(shortcode, cur.LongUrl, user.ID, urlGroup.ID)
-	if createErr != nil {
-		return sendUrlControllerError(ctx, createErr)
-	}
-
-	createdUrl.UrlGroup = *urlGroup
-	return ctx.Status(fiber.StatusCreated).JSON(dtos.CreateUrlResponse(createdUrl))
+	return createUrl(ctx, ctx.Params("group"), ctx.Params("shortcode"))
 }
 
 // createGroupedRandomUrl
@@ -336,32 +267,7 @@ func createGroupedSpecificUrl(ctx *fiber.Ctx) error {
 //	@Router			/urls/groups/{group}/shorten [post]
 //	@Security		BearerToken
 func createGroupedRandomUrl(ctx *fiber.Ctx) error {
-	user := ctx.Locals(config.LOCALS_USER).(*models.User)
-	urlGroup, handled, groupErr := getOwnedUrlGroup(ctx, user)
-	if groupErr != nil {
-		return groupErr
-	}
-	if handled {
-		return nil
-	}
-
-	cur, parseErr := parsers.ParseBody[dtos.CreateUrlRequest](ctx)
-	if parseErr != nil {
-		return parsers.SendParsingError(ctx, parseErr)
-	}
-
-	validErr := validators.ValidateCreateUrlRequest(cur)
-	if validErr != nil {
-		return validators.SendValidationError(ctx, validErr)
-	}
-
-	createdUrl, createErr := urlsController.CreateRandomShortUrlInGroup(cur.LongUrl, user.ID, urlGroup.ID)
-	if createErr != nil {
-		return sendUrlControllerError(ctx, createErr)
-	}
-
-	createdUrl.UrlGroup = *urlGroup
-	return ctx.Status(fiber.StatusCreated).JSON(dtos.CreateUrlResponse(createdUrl))
+	return createUrl(ctx, ctx.Params("group"), "")
 }
 
 // getGroupedUrlInfo
@@ -419,30 +325,103 @@ func getUrlInfo(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(dtos.CreateUrlInfoResponse(longUrl, hitCount))
 }
 
-func getOwnedUrlGroup(ctx *fiber.Ctx, user *models.User) (*models.UrlGroup, bool, error) {
-	group := ctx.Params("group")
-	validErr := validators.ValidateCreateUrlGroupRequest(group)
+// createUrl is shared by the four create routes: an empty group means the default group and an
+// empty shortcode means a random one.
+func createUrl(ctx *fiber.Ctx, group string, shortcode string) error {
+	user := ctx.Locals(config.LOCALS_USER).(*models.User)
+
+	cur, parseErr := parsers.ParseBody[dtos.CreateUrlRequest](ctx)
+	if parseErr != nil {
+		return parsers.SendParsingError(ctx, parseErr)
+	}
+
+	params := controllers.CreateUrlParams{LongURL: cur.LongUrl, ShortCode: shortcode, Group: group}
+	validErr := validators.ValidateCreateUrlParams(params)
 	if validErr != nil {
-		return nil, true, validators.SendValidationError(ctx, validErr)
+		return validators.SendValidationError(ctx, validErr)
 	}
 
-	urlGroup, groupErr := urlsController.GetUrlGroupByShortPath(group)
-	if groupErr != nil {
-		return nil, true, sendUrlControllerError(ctx, groupErr)
-	}
-	if urlGroup.CreatorID != user.ID {
-		return nil, true, ctx.Status(fiber.StatusForbidden).JSON(dtos.CreateErrorResponse(controllers.UrlGroupForbiddenError.ErrorDetails()))
+	createdUrl, createErr := urlsController.CreateUrl(user.ID, params)
+	if createErr != nil {
+		return sendUrlControllerError(ctx, createErr)
 	}
 
-	return urlGroup, false, nil
+	return ctx.Status(fiber.StatusCreated).JSON(dtos.CreateUrlResponse(createdUrl))
 }
 
-func sendUrlControllerError(ctx *fiber.Ctx, err error) error {
-	var e *controllers.UrlError
-	if errors.As(err, &e) {
-		status, message := e.ErrorDetails()
-		return ctx.Status(status).JSON(dtos.CreateErrorResponse(status, message))
+// updateUrl
+//
+//	@Summary		Update the destination of a short URL
+//	@Description	Change the long URL a short URL redirects to. Only the creator can update a URL; the shortcode and group can not be changed.
+//	@ID				update-url
+//	@Tags			urls
+//	@Accept			json
+//	@Produce		json
+//	@Param			shortcode	path		string					true	"Shortcode"
+//	@Param			url			body		dtos.UpdateUrlRequest	true	"Url"
+//	@Success		200			{object}	dtos.UrlResponse
+//	@Failure		400			{object}	dtos.ErrorResponse	"The request body is not valid"
+//	@Failure		401			{object}	dtos.ErrorResponse	"Not authenticated"
+//	@Failure		402			{object}	dtos.ErrorResponse	"Account is read-only"
+//	@Failure		403			{object}	dtos.ErrorResponse	"URL does not belong to the user"
+//	@Failure		404			{object}	dtos.ErrorResponse	"URL not found"
+//	@Failure		422			{object}	dtos.ErrorResponse	"long_url is required or shortcode is invalid"
+//	@Router			/urls/{shortcode} [patch]
+//	@Security		BearerToken
+func updateUrl(ctx *fiber.Ctx) error {
+	return updateUrlInGroup(ctx, "", ctx.Params("shortcode"))
+}
+
+// updateGroupedUrl
+//
+//	@Summary		Update the destination of a grouped short URL
+//	@Description	Change the long URL a short URL in a URL group redirects to. Only the creator can update a URL; the shortcode and group can not be changed.
+//	@ID				update-grouped-url
+//	@Tags			urls
+//	@Accept			json
+//	@Produce		json
+//	@Param			group		path		string					true	"URL group"
+//	@Param			shortcode	path		string					true	"Shortcode"
+//	@Param			url			body		dtos.UpdateUrlRequest	true	"Url"
+//	@Success		200			{object}	dtos.UrlResponse
+//	@Failure		400			{object}	dtos.ErrorResponse	"The request body is not valid"
+//	@Failure		401			{object}	dtos.ErrorResponse	"Not authenticated"
+//	@Failure		402			{object}	dtos.ErrorResponse	"Account is read-only"
+//	@Failure		403			{object}	dtos.ErrorResponse	"URL or URL group does not belong to the user"
+//	@Failure		404			{object}	dtos.ErrorResponse	"URL or URL group not found"
+//	@Failure		422			{object}	dtos.ErrorResponse	"long_url is required, or group or shortcode is invalid"
+//	@Router			/urls/groups/{group}/{shortcode} [patch]
+//	@Security		BearerToken
+func updateGroupedUrl(ctx *fiber.Ctx) error {
+	return updateUrlInGroup(ctx, ctx.Params("group"), ctx.Params("shortcode"))
+}
+
+func updateUrlInGroup(ctx *fiber.Ctx, group string, shortcode string) error {
+	user := ctx.Locals(config.LOCALS_USER).(*models.User)
+
+	uur, parseErr := parsers.ParseBody[dtos.UpdateUrlRequest](ctx)
+	if parseErr != nil {
+		return parsers.SendParsingError(ctx, parseErr)
 	}
 
-	return ctx.Status(fiber.StatusInternalServerError).JSON(dtos.CreateErrorResponse(fiber.StatusInternalServerError, "something went wrong"))
+	validErr := validators.ValidateUpdateUrlRequest(uur)
+	if validErr == nil {
+		validErr = validators.ValidateUrlRef(&dtos.UrlRef{Group: group, ShortCode: shortcode})
+	}
+	if validErr != nil {
+		return validators.SendValidationError(ctx, validErr)
+	}
+
+	updatedUrl, updateErr := urlsController.UpdateUrl(user.ID, group, shortcode, uur.LongUrl)
+	if updateErr != nil {
+		return sendUrlControllerError(ctx, updateErr)
+	}
+
+	return ctx.Status(fiber.StatusOK).JSON(dtos.CreateUrlResponse(updatedUrl))
+}
+
+// sendUrlControllerError sends any error as the JSON error response with its own status
+func sendUrlControllerError(ctx *fiber.Ctx, err error) error {
+	resp := dtos.ErrorResponseFrom(err)
+	return ctx.Status(resp.Status).JSON(resp)
 }
