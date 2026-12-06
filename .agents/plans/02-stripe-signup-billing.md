@@ -53,7 +53,12 @@ Replace the manual LemonSqueezy and Razorpay payment links on `onepixel.link` wi
 Read-only inspection via Stripe MCP against `arnav.tech (UK)` (`acct_16kCxIFBrDKKi4z4`, `livemode: true`):
 
 - **Account profile**: Individual UK account (`country: GB`, `default_currency: gbp`), `charges_enabled: true`, `payouts_enabled: true`. Active payment method capabilities include cards, Link, Klarna, Revolut Pay, Afterpay/Clearpay, Bancontact, EPS, P24.
-- **Products & Prices**: Only Substack-tagged products exist (`prod_UKOlGwFilE3zvP` "$100/yr" and `prod_UKOlqvBXRW5RGl` "$10/mo", `metadata.substack = "yes"`). **No `onepixel` / `1px.li` Products, Prices, or Payment Links exist yet.**
+- **Products & Prices**:
+  - Live `onepixel` products created on `acct_16kCxIFBrDKKi4z4`:
+    - **`onepixel Pro`**: Product `prod_Vl1FIRZnKJUJUe` | Default Price `price_1UjVCyFBrDKKi4z4NU9hhPEn` (`$10.00/year` USD, `unit_amount: 1000`, `recurring.interval: year`, `tax_code: txcd_10103000`, `tax_behavior: exclusive`, `metadata: { app: "onepixel", tier: "pro" }`)
+    - **`onepixel Max`**: Product `prod_Vl1FfiaZCn48q3` | Default Price `price_1UjVCzFBrDKKi4z438MYNY7Z` (`$40.00/year` USD, `unit_amount: 4000`, `recurring.interval: year`, `tax_code: txcd_10103000`, `tax_behavior: exclusive`, `metadata: { app: "onepixel", tier: "max" }`)
+  - Legacy Substack-tagged products (`prod_UKOlGwFilE3zvP` and `prod_UKOlqvBXRW5RGl`, `metadata.substack = "yes"`) remain untouched and unrelated to `onepixel`.
+- **Stripe Managed Payments**: Must be activated once in the Stripe Dashboard at `https://dashboard.stripe.com/settings/managed-payments` before creating live Managed Payments Checkout Sessions (the direct UK/`GB` account is eligible, and `txcd_10103000` is an eligible digital SaaS product tax code).
 - **Webhook Endpoints**: None configured (`[]`).
 - **Billing Portal Configurations**: None configured (`[]`).
 - **Stripe Tax Settings**: `status: "active"`, head office set (`Brent, GB, HA9 0FU`), default `tax_behavior: "exclusive"`, default preset `tax_code: "txcd_10103000"` (*Software as a Service (SaaS) - Personal Use*).
@@ -63,13 +68,13 @@ Read-only inspection via Stripe MCP against `arnav.tech (UK)` (`acct_16kCxIFBrDK
 
 Finalized Stripe Implementation Planner guide (`iguide_61VssVn3EYVJD94bN41FBrDKKi4z4`, status: `accepted`):
 
-- **Integration path**: **Stripe-hosted Checkout** (`mode: "subscription"`, `ui_mode: "hosted_page"`, `integration_shape`: `integration_identifier: "hosted_web_0001"` / custom identifier with 8-letter random suffix on API `2026-03-25.dahlia+`).
-- **Pricing model**: **Flat-rate recurring subscription** (one Product per tier; monthly and/or annual Prices on that Product).
+- **Integration path**: **Stripe-hosted Checkout with Managed Payments** (`mode: "subscription"`, `ui_mode: "hosted_page"`, `managed_payments: { enabled: true }`, `integration_shape`: `integration_identifier: "hosted_web_0001"` / custom identifier with 8-letter random suffix on API `2026-03-25.dahlia+`).
+- **Pricing model**: **Flat-rate recurring subscription** across two separate tier Products (`onepixel Pro` at `$10/year` USD and `onepixel Max` at `$40/year` USD).
 - **Billing model**: **Pay Up Front** (charge at signup; provision active access via webhooks).
-- **Lifecycle management**: **Stripe Customer Portal** (upgrades/downgrades, payment method updates, invoices, cancel at period end).
+- **Lifecycle management**: **Stripe Customer Portal** + Link order management (`app.link.com`) (upgrades/downgrades, payment method updates, invoices, cancel at period end).
 - **Revenue recovery**: **Smart Retries + Automated Failed Payment Emails + Automatic Card Updates** (configured in Stripe Dashboard, zero custom retry loops).
-- **Global conversion**: **Dynamic Payment Methods** (never pass `payment_method_types`), **Link**, and **Adaptive Pricing**.
-- **Tax compliance**: Start with **Stripe Tax Free Threshold Monitoring** (until tax registrations are needed/confirmed with a tax advisor), or optionally evaluate **Stripe Managed Payments** if a Merchant-of-Record model (like LemonSqueezy) is preferred.
+- **Global conversion**: **Dynamic Payment Methods** (never pass `payment_method_types`), **Link**, and **Adaptive Pricing** (enabled automatically with Managed Payments).
+- **Tax & Merchant-of-Record compliance**: **Stripe Managed Payments** (3.5% add-on fee) handles indirect tax calculation, collection, filing, and remittance (sales tax, VAT, GST) in 80+ countries, plus fraud prevention (Radar), dispute management, and transaction-level support—leaving only income tax for the merchant (with Stripe Tax threshold monitoring at no extra calculation fee for the small set of countries outside Managed Payments tax coverage).
 
 ---
 
@@ -96,7 +101,7 @@ sequenceDiagram
     Dash->>API: POST /api/v1/users/signup
     API-->>Dash: 201 Created (UserResponse tier="free", JWT)
     Dash->>API: POST /api/v1/billing/checkout-session { price_key } (Bearer JWT)
-    API->>Stripe: Create Customer (if missing) + Checkout Session (mode=subscription)
+    API->>Stripe: Create Customer (if missing) + Checkout Session (mode=subscription, managed_payments=true)
     Stripe-->>API: session.url, session.id
     API-->>Dash: 200 OK { url, session_id }
     Dash->>Stripe: Redirect browser to Stripe-hosted Checkout
@@ -107,20 +112,22 @@ sequenceDiagram
     and Async webhook fulfillment (source of truth)
         Stripe->>API: POST /api/v1/billing/webhook (checkout.session.completed / customer.subscription.created)
         API->>API: Verify Stripe-Signature + idempotency check
-        API->>API: Update User: tier="pro", subscription_status="active", stripe_subscription_id
+        API->>API: Map Price/Product ID -> Update User: tier="pro"|"max", subscription_status="active", stripe_subscription_id
         API-->>Stripe: 200 OK
     end
-    API-->>Dash: UserResponse { tier: "pro", subscription_status: "active" }
+    API-->>Dash: UserResponse { tier: "pro"|"max", subscription_status: "active" }
     Dash->>User: Redirect to #/ Dashboard (URL creation unlocked)
 ```
 
 ### Access Gating Rules ("Pay to Get to Work")
 
+- **Account tiers (`models.AccountTier`)**: `free` (default), `trial`, `pro` (`$10/year`), `max` (`$40/year`).
 - **Single source of truth** on `models.User` (always read fresh from DB, never cached inside JWT):
-  - `User.CanCreateUrls() bool`: returns `true` when `Tier == TierPro || Tier == TierTrial` (and `BillingRiskFlag != "suspended"`).
+  - `User.CanCreateUrls() bool`: returns `true` when `Tier == TierPro || Tier == TierMax || Tier == TierTrial` (and `BillingRiskFlag != "suspended"`).
     - Newly signed-up unpaid users start at `Tier = TierFree`, `SubscriptionStatus = "none"` -> **`CanCreateUrls() == false`**.
     - Admin-provisioned / contributor / grandfathered legacy users with `Tier = TierPro` (`SubscriptionStatus = "comped"`) continue working seamlessly without a Stripe subscription.
-  - `User.CanUseGroups() bool`: delegates to `Tier.CanUseGroups()` (`Tier == TierPro`) and `BillingRiskFlag != "suspended"`.
+  - `User.CanUseGroups() bool`: delegates to `Tier.CanUseGroups()` (`Tier == TierPro || Tier == TierMax`) and `BillingRiskFlag != "suspended"`.
+  - *(Note: Confirm any `max`-exclusive entitlements—such as higher URL/group quotas, analytics retention, or custom limits—before Step 6 implementation.)*
 - **Gated write endpoints** (return `402 Payment Required` — or `403 Forbidden` if keeping uniform tier error codes; see Open Decisions — with standard `dtos.CreateErrorResponse`):
   - `POST /api/v1/urls`
   - `PUT /api/v1/urls/:shortcode`
@@ -155,15 +162,16 @@ sequenceDiagram
     - Charges: Read (for resolving risk webhook events via object graph)
   - Store `STRIPE_API_KEY` and `STRIPE_WEBHOOK_SECRET` in Railway environment secrets (never commit keys to `*.env` or source code).
   - Add a pre-commit hook / secret-scan check rejecting `[sr]k_(live|test)_` and `whsec_` in tracked files.
-- **Product Catalog** (create in sandbox first, then replicate in live mode):
-  - Create dedicated Product **`onepixel Pro`** (`metadata: { app: "onepixel", tier: "pro" }`) with explicit `tax_code` (`txcd_10103000` or `txcd_10103001`, confirmed by user + tax advisor).
-  - Attach Prices for billing variants (e.g., annual and/or monthly) with explicit `lookup_key` (`onepixel_pro_yearly`, `onepixel_pro_monthly`) and explicit `tax_behavior` (`exclusive` or `inclusive`).
-  - If additional tiers (e.g., Basic vs Pro) are introduced in the future, create a **separate Product** per tier (never mix different tiers as Prices on a single Product).
+- **Product Catalog** (live catalog created on `acct_16kCxIFBrDKKi4z4`; replicate matching products/prices in the dev sandbox):
+  - **`onepixel Pro`**: Live Product `prod_Vl1FIRZnKJUJUe` | Price `price_1UjVCyFBrDKKi4z4NU9hhPEn` (`$10/year` USD, `unit_amount: 1000`, `tax_code: txcd_10103000`, `tax_behavior: exclusive`, `metadata: { app: "onepixel", tier: "pro" }`).
+  - **`onepixel Max`**: Live Product `prod_Vl1FfiaZCn48q3` | Price `price_1UjVCzFBrDKKi4z438MYNY7Z` (`$40/year` USD, `unit_amount: 4000`, `tax_code: txcd_10103000`, `tax_behavior: exclusive`, `metadata: { app: "onepixel", tier: "max" }`).
+  - Each tier uses a **separate Product** so Checkout Sessions and invoices clearly display the tier name (`onepixel Pro` vs `onepixel Max`).
 - **Dashboard Settings**:
-  - Enable **Dynamic Payment Methods** + **Link** + **Adaptive Pricing** in Payment Method Settings.
-  - Configure **Customer Portal**: enable `invoice_history`, `payment_method_update`, `subscription_cancel` (at period end), and `subscription_update` (if monthly ↔ yearly switching is offered).
+  - **Activate Managed Payments** at `https://dashboard.stripe.com/settings/managed-payments` (required before creating Managed Payments Checkout Sessions; note only **new** subscriptions purchased through a Managed Payments Checkout Session use Managed Payments).
+  - Enable **Dynamic Payment Methods** + **Link** + **Adaptive Pricing** in Payment Method Settings (Link & Adaptive Pricing are enabled automatically on Managed Payments sessions).
+  - Configure **Customer Portal**: enable `invoice_history`, `payment_method_update`, `subscription_cancel` (at period end), and `subscription_update` (allowing customers to upgrade/downgrade between `onepixel Pro` and `onepixel Max`). Note that customers also receive Link (`app.link.com`) receipt/order management links under Managed Payments.
   - Configure **Billing > Revenue Recovery**: enable **Smart Retries**, **Automated failed payment emails**, and **Automatic card updates**; set final retry exhaustion behavior to cancel or mark unpaid.
-  - Enable **Radar** early fraud warning monitoring (and optionally a Dashboard Workflow to auto-refund low-value EFVs below the dispute fee).
+  - Note on **Fraud & Disputes**: Under Managed Payments, Stripe manages fraud prevention (Radar) and disputes on your behalf; keep webhook handling for `charge.dispute.created`, `charge.refunded`, and `radar.early_fraud_warning.created` so local account state stays reconciled.
   - Configure **Webhook Endpoint** (`https://onepixel.link/api/v1/billing/webhook`) subscribing **only** to the handled events listed in Section 5.
   - Recommend passkeys / authenticator-app 2FA on the Stripe Dashboard account (avoid SMS 2FA) and IP access policies on production RAKs.
 
@@ -185,6 +193,7 @@ sequenceDiagram
 ### 3. Data Model & Database Migrations
 
 - **`src/db/models/user.go`**:
+  - Extend `models.AccountTier` with `TierMax AccountTier = "max"` (alongside `TierFree`, `TierTrial`, `TierPro`), update `IsValid()` and `CanUseGroups()` (`TierPro` and `TierMax`), and update `ValidateUpdateUserTierRequest` in `src/server/validators/dto_user_validators.go` to accept `free, trial, pro, max`.
   - Extend `models.User` with billing columns:
     - `StripeCustomerID *string` (`gorm:"type:varchar(64)"`) — unique partial index when non-null.
     - `StripeSubscriptionID *string` (`gorm:"type:varchar(64)"`) — unique partial index when non-null.
@@ -193,8 +202,8 @@ sequenceDiagram
     - `CancelAtPeriodEnd bool` (`gorm:"not null;default:false"`)
     - `BillingRiskFlag string` (`gorm:"type:varchar(32);not null;default:none"`) — values: `none`, `disputed`, `fraud_warning`, `suspended`.
   - Add helper methods on `AccountTier` / `User`:
-    - `User.CanCreateUrls() bool`
-    - `User.CanUseGroups() bool`
+    - `User.CanCreateUrls() bool` (`TierPro`, `TierMax`, `TierTrial`, when not suspended)
+    - `User.CanUseGroups() bool` (`TierPro`, `TierMax`, when not suspended)
 - **`src/db/models/stripe_webhook_event.go`** (new):
   - Idempotency & audit log table `stripe_webhook_events`:
     - `ID uint64` (`gorm:"primaryKey;autoIncrement"`)
@@ -214,11 +223,12 @@ sequenceDiagram
 Add non-secret defaults in `onepixel.local.env` / `onepixel.test.env` / `onepixel.production.env` and parse in `src/config/vars.go`:
 - `STRIPE_API_KEY` (empty in repo env files; set via Railway secrets / local shell)
 - `STRIPE_WEBHOOK_SECRET` (empty in repo env files; set via Railway secrets / `stripe listen` output locally)
-- `STRIPE_PRICE_ID_MONTHLY` (optional)
-- `STRIPE_PRICE_ID_YEARLY` (primary price ID)
+- `STRIPE_PRICE_ID_PRO_YEARLY` (`price_1UjVCyFBrDKKi4z4NU9hhPEn` in production; sandbox price ID in local/test)
+- `STRIPE_PRICE_ID_MAX_YEARLY` (`price_1UjVCzFBrDKKi4z438MYNY7Z` in production; sandbox price ID in local/test)
+- `STRIPE_MANAGED_PAYMENTS` (`bool`, default `true` in production once activated in Dashboard; configurable per env for sandbox testing)
 - `STRIPE_PORTAL_CONFIG_ID` (optional; falls back to account default portal config)
-- `STRIPE_AUTOMATIC_TAX` (`bool`, default `false` until tax registrations are verified)
-- `STRIPE_TAX_ID_COLLECTION` (`bool`, default `false`; enable if B2B reverse charge is desired)
+- `STRIPE_AUTOMATIC_TAX` (`bool`, default `false` — Managed Payments handles indirect tax on covered countries; keep `false` unless fallback Stripe Tax calculation is intentionally enabled)
+- `STRIPE_TAX_ID_COLLECTION` (`bool`, default `false`)
 - `DASHBOARD_URL` (e.g., `http://localhost:5173` locally, `https://app.onepixel.link` in production — used for Checkout `success_url` / `cancel_url` and Portal `return_url`)
 
 Also verify `ALLOWED_ORIGINS` in `onepixel.production.env` (`https://*.onepixel.link` — confirm Fiber CORS matches `https://app.onepixel.link` properly; Fiber v2 `AllowOrigins` with wildcards may require explicit `https://app.onepixel.link, https://onepixel.link`!).
@@ -240,12 +250,12 @@ Follow the repository layering convention: `route handler -> parsers -> validato
 - Checkout Session creation rules:
   - `Mode: "subscription"`
   - `UIMode: "hosted_page"`
+  - `ManagedPayments: { Enabled: config.StripeManagedPayments }` (requires API version `2025-03-31.basil` or later; `stripe-go/v87` defaults to `2026-11-18.endive`)
   - `IntegrationIdentifier`: set per planner `integration_shape` (`hosted_web_0001` or `onepixel_signup_<8random>` per API `2026-03-25.dahlia+`)
   - **Omit `PaymentMethodTypes` completely** (dynamic payment methods)
   - `Customer: user.StripeCustomerID`, `ClientReferenceID: strconv.FormatUint(user.ID, 10)`
   - `AllowPromotionCodes: true`
-  - `CustomerUpdate: { Address: "auto" }` (keeps customer billing address fresh for Stripe Tax)
-  - `AutomaticTax: { Enabled: config.StripeAutomaticTax }`
+  - `CustomerUpdate: { Address: "auto" }` (keeps customer billing address fresh)
   - `TaxIDCollection: { Enabled: config.StripeTaxIDCollection }` (optional B2B)
   - `SuccessURL: fmt.Sprintf("%s/#/billing/success?session_id={CHECKOUT_SESSION_ID}", config.DashboardURL)`
   - `CancelURL: fmt.Sprintf("%s/#/billing?canceled=true", config.DashboardURL)`
@@ -273,8 +283,8 @@ Extend `dtos.UserResponse` (backward-compatible additive fields):
 #### Billing & Webhook Endpoints (`src/routes/api/billing.go`, `src/controllers/billing.go`)
 | Method | Path | Auth | Behavior |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/billing/plans` | None | Returns configured plan options (`key`, `interval`, label) without exposing internal secrets; frontend uses `price_key` (`monthly` / `yearly`) instead of raw Stripe Price IDs. |
-| `POST` | `/api/v1/billing/checkout-session` | JWT (required) | Validates `price_key` against server allowlist. Rejects (`409`) if user already has an `active` or `trialing` subscription. Lazily creates Stripe Customer if `StripeCustomerID == nil`. Creates Checkout Session and returns `{ url, session_id }`. |
+| `GET` | `/api/v1/billing/plans` | None | Returns configured plan options (`pro_yearly` $10/yr, `max_yearly` $40/yr — key, interval, tier, display label) without exposing internal secrets; frontend sends `price_key` (`pro_yearly` / `max_yearly`) instead of raw Stripe Price IDs. |
+| `POST` | `/api/v1/billing/checkout-session` | JWT (required) | Validates `price_key` (`pro_yearly` or `max_yearly`) against server allowlist. Rejects (`409`) if user already has an `active` or `trialing` subscription (they should upgrade/downgrade via Customer Portal). Lazily creates Stripe Customer if `StripeCustomerID == nil`. Creates Managed Payments Checkout Session and returns `{ url, session_id }`. |
 | `POST` | `/api/v1/billing/portal-session` | JWT (required) | Requires existing `StripeCustomerID` (`400` if none). Creates Billing Portal session returning to `${DASHBOARD_URL}/#/account` and returns `{ url }`. |
 | `POST` | `/api/v1/billing/webhook` | Stripe-Signature | Reads raw body (max 64KB), verifies signature via `ConstructEvent` (`400` on failure). Deduplicates via `stripe_webhook_events`. Processes lifecycle & risk events idempotently. Returns `200 OK`. |
 
@@ -283,12 +293,12 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 
 | Event | Resolution Path | State Transition / Action |
 | --- | --- | --- |
-| `checkout.session.completed` | `session.Customer.ID` (fallback `session.ClientReferenceID`) | Only fulfill when `session.Mode == "subscription"` and `session.PaymentStatus != "unpaid"`. Persist `StripeCustomerID` & `StripeSubscriptionID`; fetch fresh Subscription from Stripe to sync `Tier`, `SubscriptionStatus`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`. |
-| `checkout.session.async_payment_succeeded` | `session.Customer.ID` / `session.Subscription.ID` | Fulfill delayed-notification payment methods (e.g., bank debits): sync Subscription and promote to `TierPro`. |
+| `checkout.session.completed` | `session.Customer.ID` (fallback `session.ClientReferenceID`) | Only fulfill when `session.Mode == "subscription"` and `session.PaymentStatus != "unpaid"`. Persist `StripeCustomerID` & `StripeSubscriptionID`; fetch fresh Subscription from Stripe and map its Price/Product ID (`STRIPE_PRICE_ID_PRO_YEARLY` -> `TierPro`, `STRIPE_PRICE_ID_MAX_YEARLY` -> `TierMax`) to sync `Tier`, `SubscriptionStatus`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`. |
+| `checkout.session.async_payment_succeeded` | `session.Customer.ID` / `session.Subscription.ID` | Fulfill delayed-notification payment methods (e.g., bank debits): fetch Subscription, resolve `TierPro` vs `TierMax` from Price/Product ID, and activate. |
 | `checkout.session.async_payment_failed` | `session.Customer.ID` | Keep `TierFree`, set `SubscriptionStatus = "incomplete"`, log + emit PostHog event. |
-| `customer.subscription.created` / `customer.subscription.updated` | `subscription.Customer.ID` / `subscription.ID` | Sync `StripeSubscriptionID`, `SubscriptionStatus`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`. Map status: `active` -> `TierPro`; `trialing` -> `TierTrial` (or `TierPro` if trial includes groups); `past_due` -> keep `TierPro` during Smart Retries grace period (or revoke per policy); `canceled`/`unpaid`/`incomplete_expired`/`paused` -> `TierFree`. |
+| `customer.subscription.created` / `customer.subscription.updated` | `subscription.Customer.ID` / `subscription.ID` | Sync `StripeSubscriptionID`, `SubscriptionStatus`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`. Resolve subscribed tier from `subscription.Items.Data[0].Price.ID` (`TierPro` vs `TierMax`, supporting portal upgrades/downgrades). Map status: `active` -> resolved paid tier (`pro`/`max`); `trialing` -> `TierTrial` (or resolved tier if trial includes groups); `past_due` -> keep paid tier during Smart Retries grace period (or revoke per policy); `canceled`/`unpaid`/`incomplete_expired`/`paused` -> `TierFree`. |
 | `customer.subscription.deleted` | `subscription.Customer.ID` / `subscription.ID` | Set `Tier = TierFree`, `SubscriptionStatus = "canceled"`, `CancelAtPeriodEnd = false`. Existing redirects remain active. |
-| `invoice.paid` | `invoice.Customer.ID` / `invoice.Parent.SubscriptionDetails.Subscription` | Confirm renewal succeeded; ensure `Tier = TierPro`, `SubscriptionStatus = "active"`, update `CurrentPeriodEnd`. |
+| `invoice.paid` | `invoice.Customer.ID` / `invoice.Parent.SubscriptionDetails.Subscription` | Confirm renewal succeeded; fetch/resolve Subscription tier (`pro`/`max`), set `SubscriptionStatus = "active"`, update `CurrentPeriodEnd`. |
 | `invoice.payment_failed` | `invoice.Customer.ID` / subscription | Set `SubscriptionStatus = "past_due"`, log + emit PostHog event. Stripe Smart Retries + automated emails handle recovery; Dashboard shows warning banner with Customer Portal link. |
 | `charge.dispute.created` | `dispute.Charge` -> Charge -> Invoice -> Subscription -> User | Set `BillingRiskFlag = "disputed"` (and optionally suspend creation rights), log high-severity alert + PostHog event for immediate operator review/evidence response. |
 | `charge.refunded` | `charge.ID` -> Invoice -> Subscription -> User | Log refund reconciliation; if full refund on subscription invoice, alert operator / downgrade if subscription is no longer active. |
@@ -309,9 +319,9 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
   - `dashboard/src/api/billing.ts` (new): `getPlans()`, `createCheckoutSession(priceKey)`, `createPortalSession()`.
   - `dashboard/src/composables/useAuth.ts`: store full user profile, add `signup(...)` and `refreshUser()` (invoked on app startup in `App.vue` when token exists so webhook-driven tier updates appear immediately).
 - **Views & Routes (`dashboard/src/router/index.ts`)**:
-  - **`#/signup` (`SignupView.vue`, public)**: Email + password + confirm password + plan toggle (if multiple intervals) -> calls `signup()`, then `createCheckoutSession(priceKey)`, and redirects `window.location.href = res.url`.
+  - **`#/signup` (`SignupView.vue`, public)**: Email + password + confirm password + plan selector (**Pro — $10/year** vs **Max — $40/year**) -> calls `signup()`, then `createCheckoutSession(priceKey)` (`pro_yearly` / `max_yearly`), and redirects `window.location.href = res.url`.
   - **`#/login` (`LoginView.vue`, public)**: Add *"Need an account? Sign up"* link to `#/signup`.
-  - **`#/billing` (`BillingView.vue`, authenticated)**: Paywall / plan selection page for `free` / `canceled` users with **"Subscribe with Stripe"** button, plus clear messaging if returning from `?canceled=true`.
+  - **`#/billing` (`BillingView.vue`, authenticated)**: Paywall / plan selection page for `free` / `canceled` users displaying **Pro ($10/year)** and **Max ($40/year)** cards with **"Subscribe with Stripe"** button, plus clear messaging if returning from `?canceled=true`.
   - **`#/billing/success` (`BillingSuccessView.vue`, authenticated)**: Shown after Stripe redirects back. Polls `refreshUser()` every 1.5s (up to ~20s) until `can_create_urls` becomes `true`, then navigates to `#/`; shows a helpful fallback message if webhook delivery is delayed.
   - **`#/account` (`AccountView.vue`)**: Add **"Subscription & Billing"** card showing tier badge, status, renewal/cancel date, **"Manage Subscription"** button (opens Stripe Customer Portal), or **"Subscribe / Reactivate"** button if inactive.
   - **Global banners (`NavBar.vue` / `App.vue`)**:
@@ -348,28 +358,29 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 
 ---
 
-## Stripe Tax & Compliance Note
+## Stripe Managed Payments & Tax Note
 
-- **Current account state (`acct_16kCxIFBrDKKi4z4`)**: Tax Settings are `active` (head office GB, preset `txcd_10103000`, default `exclusive`), but there are **0 active tax registrations** and threshold monitoring has not computed any locations yet (`computed_at: null`).
-- **Critical rule**: Passing `automatic_tax: { enabled: true }` **without** an active tax registration in a customer's jurisdiction collects **0 tax** silently with no error.
-- **Recommended path**:
-  1. Set an explicit Product Tax Code (`txcd_10103000` for SaaS Personal Use or `txcd_10103001` for SaaS Business Use—confirm with a tax advisor; see [Tax Codes Guide](https://docs.stripe.com/tax/tax-codes) and [Tax Codes API](https://docs.stripe.com/api/tax_codes)) on the new `onepixel` Product. Avoid generic `txcd_10000000` (too broad for US states, including California's Jan 1, 2027 SaaS tax changes).
-  2. Use **Stripe Tax Free Threshold Monitoring** (Dashboard > **Tax** > **Locations** > **Needs attention**) to monitor UK VAT, EU Value Added Tax (VAT) / One Stop Shop (OSS), and US state economic nexus thresholds as live sales grow.
-  3. If/when registered in any jurisdiction (e.g., UK VAT, EU Non-Union OSS for business-to-consumer (B2C) sales, or US states), record the registration in Dashboard > **Tax** > **Locations**, enable `STRIPE_AUTOMATIC_TAX=true`, and **verify** via a sandbox `Tax Calculation` (or live `Invoice Preview` with `automatic_tax[enabled]=true`) that `taxability_reason` is not `"not_collecting"`.
-  4. **Alternative to consider (Merchant of Record)**: Because LemonSqueezy previously acted as Merchant of Record, evaluate **Stripe Managed Payments** (3.5% add-on fee for digital-only subscriptions) if you want Stripe to handle global tax compliance, fraud, and disputes across 80+ countries instead of managing registrations yourself.
+- **Chosen Merchant-of-Record model**: Using **Stripe Managed Payments** (3.5% add-on fee) so Stripe acts as Merchant of Record for digital SaaS subscriptions—handling indirect tax (sales tax, VAT, GST) calculation, collection, filing, and remittance across 80+ countries (including UK domestic and US/EU/India cross-border), fraud prevention, dispute handling, and transaction-level customer support via Link (`app.link.com`). You only remain responsible for your own UK income tax and any indirect tax in the small set of countries where Managed Payments does not assume indirect tax liability (where Stripe Tax threshold monitoring applies at no additional calculation charge).
+- **Live catalog & account status (`acct_16kCxIFBrDKKi4z4`)**:
+  - `onepixel Pro` (`prod_Vl1FIRZnKJUJUe` / `price_1UjVCyFBrDKKi4z4NU9hhPEn`, `$10/year` USD) and `onepixel Max` (`prod_Vl1FfiaZCn48q3` / `price_1UjVCzFBrDKKi4z438MYNY7Z`, `$40/year` USD) are both created with `tax_code: txcd_10103000` (*Software as a Service (SaaS) - personal use*, eligible for Managed Payments; see [Tax Codes Guide](https://docs.stripe.com/tax/tax-codes)) and `tax_behavior: exclusive`.
+  - **Required Dashboard step**: Activate Managed Payments at `https://dashboard.stripe.com/settings/managed-payments` before creating live Managed Payments Checkout Sessions (`managed_payments: { enabled: true }`). Note that existing non-Managed-Payments subscriptions cannot be converted; only new subscriptions created via a Managed Payments Checkout Session use Managed Payments.
 
 ---
 
 ## Open Decisions to Confirm Before Implementation
 
-1. **Pricing & Billing Intervals**: What currency (GBP vs USD), price amount(s), and billing cadence(s) should `onepixel Pro` use (e.g., annual only like the previous Razorpay `1pxli_1y` link, or monthly + annual)?
-2. **Direct Stripe Billing + Stripe Tax vs. Stripe Managed Payments**: Standard Stripe Billing + Stripe Tax (recommended default) vs. Stripe Managed Payments (3.5% add-on MoR fee)?
-3. **Product Tax Code & Tax Behavior**: Confirm `txcd_10103000` (SaaS - Personal Use) vs `txcd_10103001` (SaaS - Business Use) with your tax advisor, and confirm `exclusive` (tax added on top) vs `inclusive` (tax included in displayed price)—note `tax_behavior` is immutable once set on a Stripe Price.
-4. **Strict Pay-Up-Front vs. Free Trial**: Strict pay-up-front at signup (default in this plan) vs. an N-day trial with card collected up front (`subscription_data.trial_period_days`)?
-5. **`past_due` Grace Period**: Keep URL creation working during Stripe Smart Retries with a warning banner (recommended), vs. blocking creation immediately on the first failed renewal?
-6. **Gating HTTP Status Code**: Return `402 Payment Required` for unpaid users attempting URL creation (clear semantics for dashboard/API clients) vs. `403 Forbidden` (consistent with existing `UrlGroupTierError`)?
-7. **Existing LemonSqueezy / Razorpay Users**: Backfill existing production DB users to `tier = 'pro', subscription_status = 'comped'` during rollout and notify them to switch to Stripe at renewal?
-8. **Email Verification**: Is password signup + Stripe Checkout email receipt sufficient for v1, or do you want an email-verification token step before Checkout?
+### Confirmed Decisions
+- **Pricing, Currency & Intervals**: `onepixel Pro` at **$10/year USD** (`prod_Vl1FIRZnKJUJUe` / `price_1UjVCyFBrDKKi4z4NU9hhPEn`) and `onepixel Max` at **$40/year USD** (`prod_Vl1FfiaZCn48q3` / `price_1UjVCzFBrDKKi4z438MYNY7Z`).
+- **Merchant-of-Record Model**: **Stripe Managed Payments** (3.5% add-on fee; `managed_payments: { enabled: true }` on Checkout Sessions).
+- **Product Tax Code & Tax Behavior**: `txcd_10103000` (*Software as a Service (SaaS) - personal use*) and `tax_behavior: exclusive` (tax added on top of $10 / $40).
+
+### Remaining Open Decisions
+1. **Pro vs. Max Feature Entitlements**: What specific capabilities or quotas distinguish `max` ($40/yr) from `pro` ($10/yr) in code (e.g., number of URL groups, max short links, custom/short code length, analytics retention, or API rate limits)?
+2. **Strict Pay-Up-Front vs. Free Trial**: Strict pay-up-front at signup (default in this plan) vs. an N-day trial with card collected up front (`subscription_data.trial_period_days`)?
+3. **`past_due` Grace Period**: Keep URL creation working during Stripe Smart Retries with a warning banner (recommended), vs. blocking creation immediately on the first failed renewal?
+4. **Gating HTTP Status Code**: Return `402 Payment Required` for unpaid users attempting URL creation (clear semantics for dashboard/API clients) vs. `403 Forbidden` (consistent with existing `UrlGroupTierError`)?
+5. **Existing LemonSqueezy / Razorpay Users**: Backfill existing production DB users to `tier = 'pro', subscription_status = 'comped'` during rollout and notify them to switch to Stripe at renewal?
+6. **Email Verification**: Is password signup + Stripe Checkout email receipt sufficient for v1, or do you want an email-verification token step before Checkout?
 
 ---
 
@@ -394,10 +405,12 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 ## Steps
 
 ### Step 1: Resolve decisions & provision Stripe sandbox catalog
-- [ ] Confirm open decisions (pricing/currency, MoR vs Stripe Tax, PTC & tax behavior, trial vs pay-up-front, `past_due` grace policy, existing user backfill)
-- [ ] Create dedicated Stripe dev sandbox + RAK (`rk_test_...`)
-- [ ] Create `onepixel Pro` Product (with confirmed PTC) and Price(s) in sandbox
-- [ ] Configure sandbox Customer Portal & Revenue Recovery (Smart Retries + emails + card updater)
+- [x] Confirm pricing ($10/yr Pro, $40/yr Max USD), MoR model (Stripe Managed Payments), PTC (`txcd_10103000`), and tax behavior (`exclusive`)
+- [x] Create `onepixel Pro` (`prod_Vl1FIRZnKJUJUe` / `price_1UjVCyFBrDKKi4z4NU9hhPEn`) and `onepixel Max` (`prod_Vl1FfiaZCn48q3` / `price_1UjVCzFBrDKKi4z438MYNY7Z`) in live mode (`acct_16kCxIFBrDKKi4z4`)
+- [ ] Activate Managed Payments in Stripe Dashboard (`https://dashboard.stripe.com/settings/managed-payments`)
+- [ ] Confirm remaining open decisions (Pro vs Max feature entitlements, trial vs pay-up-front, `past_due` grace policy, gating status code, existing user backfill, email verification)
+- [ ] Create dedicated Stripe dev sandbox + RAK (`rk_test_...`), enable Managed Payments in sandbox, and replicate `onepixel Pro` and `onepixel Max` Products/Prices
+- [ ] Configure sandbox Customer Portal (including Pro <-> Max plan switching) & Revenue Recovery (Smart Retries + emails + card updater)
 
 ### Step 2: Remove LemonSqueezy & Razorpay from landing page
 - [ ] Update `public_html/index.html` to remove LemonSqueezy/Razorpay buttons and add Stripe signup CTA linking to `https://app.onepixel.link/#/signup`
@@ -436,4 +449,4 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 - [ ] Run `make test`, `make docs`, `make build`, and `cd dashboard && npm run build`
 - [ ] Update `.agents/skills/api-endpoints/SKILL.md`
 - [ ] Run end-to-end manual test in Stripe sandbox with `stripe listen`
-- [ ] Replicate Product/Prices, Portal, Revenue Recovery, RAK (`rk_live_...`), and Webhook Endpoint in live mode (`acct_16kCxIFBrDKKi4z4`) and run `maintenance/stripe_billing_prod.postgres.sql` before deploy
+- [ ] Activate Managed Payments, configure Customer Portal (Pro <-> Max plan switching), Revenue Recovery, RAK (`rk_live_...`), and Webhook Endpoint in live mode (`acct_16kCxIFBrDKKi4z4`) and run `maintenance/stripe_billing_prod.postgres.sql` before deploy
