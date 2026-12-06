@@ -7,6 +7,7 @@ import (
 	"onepixel_backend/src/docs"
 	_ "onepixel_backend/src/docs"
 	"onepixel_backend/src/routes/api"
+	"onepixel_backend/src/routes/mcp"
 	"onepixel_backend/src/routes/oauth"
 	"onepixel_backend/src/routes/redirect"
 	"onepixel_backend/src/utils/applogger"
@@ -71,6 +72,7 @@ func CreateAdminApp() *fiber.App {
 
 	app.Route("/oauth", oauth.OAuthRoute())
 	app.Route("/.well-known", oauth.WellKnownRoute())
+	app.All("/mcp", mcp.McpRoute())
 
 	if config.Env == "production" {
 		docs.SwaggerInfo.Host = config.AdminHost
