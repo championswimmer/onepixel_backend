@@ -132,24 +132,51 @@ The onepixel app is both the resource server and the authorization server.
 | `POST /oauth/authorize` | | verifies email+password via `UsersController.VerifyEmailAndPassword`, 302 to `redirect_uri?code=…&state=…`. Rate-limited. |
 | `POST /oauth/token` | | `authorization_code` (+ `code_verifier`) and `refresh_token` grants; `Cache-Control: no-store`; RFC 6749 JSON errors. |
 
-Token design (stateless, no new tables, uses `JWT_SIGNING_KEY`):
+Token design (stateless, no new tables):
 
+* **Separate signing key.** Every OAuth artifact is signed with a key derived as
+  `HMAC-SHA256(JWT_SIGNING_KEY, "onepixel-oauth-v1")`, never the raw REST key. `/oauth/register`
+  is unauthenticated and hands out signed JWTs, so they must not be verifiable by the REST path.
 * Every artifact is an HS256 JWT with a `use` claim (`client` | `code` | `access` | `refresh`) that
-  verifiers check, with `WithValidMethods(HS256)`, so one kind can't be replayed as another.
+  verifiers check, with `jwt.WithValidMethods(HS256)`, so one kind can't be replayed as another.
 * `client_id` = signed JWT carrying `{client_name, redirect_uris}` (DCR needs no storage).
 * auth `code` (5 min): `{sub, client_id, redirect_uri, code_challenge, resource}`; single-use enforced
   by an in-process `jti` set (documented limitation for multi-replica; PKCE bounds the risk).
 * `access_token` (1 h): `aud=<base>/mcp`, `sub=<user id>`. MCP verifier **requires** `aud` to equal
   the MCP resource (spec: audience binding, no token passthrough).
-* `refresh_token` (30 d): rotated on use.
-* `security.ValidateJWT` (REST) is hardened to **reject** tokens that carry `aud`/`use` so an MCP
-  token cannot be used on `/api/v1/*`, and to stop panicking on malformed claims.
+* `refresh_token` (30 d): a refresh returns a *new* access + refresh pair (sliding expiry). Because the
+  design is stateless the old refresh token stays valid until it expires — there is no revocation
+  or reuse detection. Documented limitation.
+* `security.ValidateJWT` (REST) is hardened in the same change: `jwt.WithValidMethods(HS256)`,
+  no `lo.Must` on claims (a validly signed token without `sub`/`exp` currently **panics** the
+  request), and tokens carrying `aud`/`use` are rejected. Test: a fresh `client_id` used as a REST
+  bearer returns 401 and does not panic.
 * Scope: a single implicit full-access scope for now (`onepixel`); write tools are annotated so
   clients can prompt appropriately.
+
+Protocol details:
+
+* `/oauth/token` takes `application/x-www-form-urlencoded`; `/oauth/register` takes JSON.
+* `resource` param: if absent, default to the MCP resource; if present, compare normalized
+  (trailing slash, case of scheme/host) and reject a mismatch with `invalid_target`.
+* Rate limiters (`/oauth/authorize` POST, `/oauth/register`, `/oauth/token`) key on the first
+  `X-Forwarded-For` hop (as `redirect.go` does); behind Railway `c.IP()` is the proxy.
 
 Config additions: `config.AdminBaseUrl` (`https://<ADMIN_SITE_HOST>` in production,
 `http://<ADMIN_SITE_HOST>:<PORT>` otherwise), `config.McpResourceUrl`, token TTL consts.
 No new required env vars.
+
+### 3.1 Verified SDK v1.2.0 behaviour (spike, via `fiber` `adaptor` + `app.Test`)
+
+* `auth.TokenInfo` has `UserID string`; it is available in a tool handler both through
+  `auth.TokenInfoFromContext(ctx)` and `req.Extra.TokenInfo`.
+* In stateless mode `tools/call` / `tools/list` work on a fresh request with **no prior
+  `initialize`**.
+* Requests need `Accept: application/json, text/event-stream` (both) or get 400.
+* 401 challenge is `WWW-Authenticate: Bearer resource_metadata=<url>`.
+* Input schemas are inferred with `additionalProperties:false`; a field is `required` unless its
+  json tag has `omitempty`. The `jsonschema:"…"` tag is **plain description text** (no `key=value`).
+  `time.Time` infers as `string`; slices as `array` (initialize them so they never marshal `null`).
 
 ## 5. Tests
 
@@ -163,11 +190,22 @@ No new required env vars.
 
 ## 6. Work split (parallel)
 
-* **Wave 1** (file-disjoint): **A** shared core (§2) + HTTP routes + tests;
-  **B** OAuth authorization server (§4) + config + security + tests.
+Agents each work in their **own clove clone** (own `app.db`/`events.db`; DuckDB is single-writer
+and `make test_clean` deletes the DBs, so a shared checkout would clobber). The lead merges
+branches into `main`.
+
+* **Wave 1** (file-disjoint, separate clones): **A** `mcp-core`: shared core (§2) + HTTP routes + tests;
+  **B** `mcp-oauth`: OAuth authorization server (§4) + config + security + tests.
 * **Wave 2**: **C** MCP server (§3) built on A's controller API and B's verifier
   (`security.VerifyMcpAccessToken`); **D** docs (README/AGENTS.md/docs/mcp.md) in parallel.
 * **Wave 3**: integration, e2e tests, `go vet`, full `make test`, code review, push to `main`.
+
+Go-version guard (all agents): never `go get …go-sdk` without `@v1.2.0`; no `go mod tidy` until the
+SDK is imported by non-test code; at the end `go` directive is still `1.24` and
+`go list -m -f '{{.Path}} {{.GoVersion}}' all` shows nothing above 1.24. Swagger: `swag@v1.16.4`.
+
+ClickHouse caveats for stats SQL: `max(created_at)` over zero rows is epoch not NULL (set
+`last_hit_at` only when count > 0); avoid `key`/`count` as column aliases.
 
 ## 7. Known follow-ups (explicitly out of scope)
 
