@@ -23,6 +23,12 @@ var MainHost string
 var AdminHost string
 var RedirUrlBase string
 
+// AdminBaseUrl is the public origin of the admin app (also the OAuth issuer)
+var AdminBaseUrl string
+
+// McpResourceUrl is the canonical URI of the MCP resource server (the OAuth audience)
+var McpResourceUrl string
+
 var AdminApiKey string
 var AdminUserEmail string
 
@@ -71,6 +77,11 @@ func init() {
 	if Env == "production" {
 		RedirUrlBase = "https://" + MainHost + "/"
 	}
+	AdminBaseUrl = "http://" + AdminHost + ":" + Port
+	if Env == "production" {
+		AdminBaseUrl = "https://" + AdminHost
+	}
+	McpResourceUrl = AdminBaseUrl + "/mcp"
 	AdminApiKey = os.Getenv("ADMIN_API_KEY")
 	AdminUserEmail = os.Getenv("ADMIN_USER_EMAIL")
 	JwtSigningKey = os.Getenv("JWT_SIGNING_KEY")

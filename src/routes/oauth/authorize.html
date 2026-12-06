@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in to onepixel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 1.5rem; background: #f6f7f9; color: #1c1f23;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    width: 100%; max-width: 24rem; padding: 2rem; background: #fff;
+    border: 1px solid #e2e5e9; border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+  }
+  .brand { margin: 0 0 1.25rem; font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
+  h1 { margin: 0 0 .5rem; font-size: 1.25rem; line-height: 1.3; }
+  p { margin: 0 0 1rem; color: #4b5360; }
+  .dest { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; word-break: break-all; color: #1c1f23; }
+  label { display: block; margin: 0 0 .25rem; font-size: .875rem; font-weight: 600; }
+  input[type=email], input[type=password] {
+    display: block; width: 100%; margin: 0 0 1rem; padding: .6rem .75rem; font: inherit;
+    border: 1px solid #c8ccd2; border-radius: 8px; background: #fff; color: inherit;
+  }
+  input:focus { outline: 2px solid #2563eb; outline-offset: 1px; border-color: #2563eb; }
+  button {
+    width: 100%; padding: .7rem 1rem; font: inherit; font-weight: 600; cursor: pointer;
+    color: #fff; background: #1c1f23; border: 0; border-radius: 8px;
+  }
+  button:hover { background: #343a42; }
+  .error { margin: 0 0 1rem; padding: .6rem .75rem; color: #8a1c1c; background: #fdecec; border: 1px solid #f3c2c2; border-radius: 8px; font-size: .9rem; }
+  .note { margin: 1rem 0 0; font-size: .8rem; color: #6b7480; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">onepixel</p>
+{{if .Fatal}}
+  <h1>Cannot continue</h1>
+  <p>{{.Fatal}}</p>
+  <p class="note">Return to the application and start again.</p>
+{{else}}
+  <h1>{{.ClientName}} wants to access your onepixel links</h1>
+  <p>Sign in to let it create, view and manage your short links. After you continue, you will be sent to <span class="dest">{{.RedirectHost}}</span>.</p>
+{{if .Error}}  <div class="error" role="alert">{{.Error}}</div>
+{{end}}  <form method="post" action="/oauth/authorize">
+{{range $name, $value := .Fields}}    <input type="hidden" name="{{$name}}" value="{{$value}}">
+{{end}}    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="username" required value="{{.Email}}">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in and allow</button>
+  </form>
+  <p class="note">Only continue if you trust this application.</p>
+{{end}}
+</main>
+</body>
+</html>

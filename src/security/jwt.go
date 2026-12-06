@@ -1,6 +1,7 @@
 package security
 
 import (
+	"errors"
 	"onepixel_backend/src/config"
 	"onepixel_backend/src/db/models"
 	"strconv"
@@ -24,16 +25,36 @@ func CreateJWTFromUser(u *models.User) string {
 	return lo.Must(token.SignedString(SigningKey))
 }
 
+// ValidateJWT validates a REST API token and returns the user it was issued to.
+// It only accepts HS256 tokens that carry a subject and an expiry, and rejects
+// OAuth artifacts (tokens carrying an `aud` or `use` claim) so those can never
+// be used against the REST API.
 func ValidateJWT(t string) (*models.User, error) {
 	claims := jwt.MapClaims{}
 	_, err := jwt.ParseWithClaims(t, claims, func(token *jwt.Token) (interface{}, error) {
 		return SigningKey, nil
-	})
+	}, jwt.WithValidMethods([]string{SigningMethod.Alg()}), jwt.WithExpirationRequired())
 	if err != nil {
 		return nil, err
 	}
-	sub := uint64(lo.Must(strconv.Atoi(lo.Must(claims.GetSubject()))))
-	exp := lo.Must(claims.GetExpirationTime())
+	if _, ok := claims["aud"]; ok {
+		return nil, errors.New("token is not a REST API token")
+	}
+	if _, ok := claims["use"]; ok {
+		return nil, errors.New("token is not a REST API token")
+	}
+	subject, err := claims.GetSubject()
+	if err != nil || subject == "" {
+		return nil, errors.New("token has no valid subject")
+	}
+	sub, err := strconv.ParseUint(subject, 10, 64)
+	if err != nil {
+		return nil, errors.New("token has no valid subject")
+	}
+	exp, err := claims.GetExpirationTime()
+	if err != nil || exp == nil {
+		return nil, errors.New("token has no valid expiry")
+	}
 	if exp.Before(time.Now()) {
 		return nil, jwt.ErrTokenExpired
 	}
