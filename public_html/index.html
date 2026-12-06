@@ -75,37 +75,78 @@
                     </p>
 
                 </div>
-                <!-- Signup & Plans CTA -->
+                <!-- Subscribe Now -->
                 <div class="col-md border-md-start p-4">
-                    <div class="card rounded-3 shadow-sm h-100">
-                        <div class="card-body d-flex flex-column justify-content-between p-4">
-                            <div>
-                                <h4 class="h4 text-center mb-3">Start Your 1-Month Free Trial</h4>
-                                <ul class="list-unstyled small mb-3">
-                                    <li class="mb-2">
-                                        <strong>Pro — $10/year</strong>: 20 links/day, 1 URL group (5+ chars)
-                                    </li>
-                                    <li class="mb-2">
-                                        <strong>Max — $40/year</strong>: unlimited links (10/min safety limit), 10 URL groups (3+ chars)
-                                    </li>
-                                    <li class="text-secondary">
-                                        30-day free trial with card on file (up to 10 links total during trial)
-                                    </li>
-                                </ul>
-                            </div>
-                            <div class="d-grid gap-2">
-                                <a class="btn btn-lg btn-primary btn-stripe fw-semibold"
-                                    href="https://app.onepixel.link/#/signup">
-                                    <i class="bi bi-stripe"></i> Sign up with Stripe
-                                </a>
-                                <p class="text-secondary small text-center mb-0 mt-1">
-                                    Already have an account? <a href="https://app.onepixel.link/#/login">Sign in</a>
-                                </p>
-                            </div>
+                    <h3 class="display-6 text-center">Subscribe Now</h3>
+                    <p class="px-4 py-2 text-center">
+                        Start with a 30-day free trial (card on file) via Stripe. Choose Pro or Max when signing up.
+                    </p>
+                    <div class="text-center m-2">
+                        <a class="btn btn-lg btn-primary btn-stripe fw-bold fs-4 px-4"
+                            href="https://app.onepixel.link/#/signup">
+                            <i class="bi bi-stripe"></i> Sign up with Stripe
+                        </a>
+                    </div>
+                    <p class="text-body-secondary small text-center mt-3 mb-0">
+                        Already have an account? <a href="https://app.onepixel.link/#/login">Sign in</a>
+                    </p>
+                </div>
+            </div>
+            <!-- Plan Cards -->
+            <div class="row mb-2">
+                <div class="col-md m-2 d-flex align-items-stretch">
+                    <div class="card rounded-3 shadow-sm w-100">
+                        <div class="card-body">
+                            <h4 class="card-title mb-1">
+                                <i class="bi bi-hourglass-split"></i>
+                                Trial
+                            </h4>
+                            <p class="text-body-secondary small mb-3">Free · 30 days (card on file)</p>
+                            <ul class="list-unstyled small mb-0">
+                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> Up to <strong>10 links</strong> total</li>
+                                <li class="mb-1"><i class="bi bi-dash text-body-secondary me-1"></i> No URL group creation</li>
+                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> Full API &amp; Dashboard access</li>
+                                <li><i class="bi bi-check2 text-success me-1"></i> Auto-converts to Pro or Max</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md m-2 d-flex align-items-stretch">
+                    <div class="card rounded-3 shadow-sm w-100">
+                        <div class="card-body">
+                            <h4 class="card-title mb-1">
+                                <i class="bi bi-lightning-charge"></i>
+                                Pro
+                            </h4>
+                            <p class="text-body-secondary small mb-3"><strong>$10 / year</strong> · 30-day trial</p>
+                            <ul class="list-unstyled small mb-0">
+                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> <strong>20 links / day</strong></li>
+                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> <strong>1 URL group</strong> (5+ characters)</li>
+                                <li><i class="bi bi-check2 text-success me-1"></i> API, Dashboard &amp; redirect stats</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md m-2 d-flex align-items-stretch">
+                    <div class="card rounded-3 shadow-sm w-100">
+                        <div class="card-body">
+                            <h4 class="card-title mb-1">
+                                <i class="bi bi-rocket-takeoff"></i>
+                                Max
+                            </h4>
+                            <p class="text-body-secondary small mb-3"><strong>$40 / year</strong> · 30-day trial</p>
+                            <ul class="list-unstyled small mb-0">
+                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> <strong>Unlimited links</strong> <span class="text-body-secondary">(10/min safety limit; contact to change)</span></li>
+                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> <strong>10 URL groups</strong> (3+ characters)</li>
+                                <li><i class="bi bi-check2 text-success me-1"></i> API, Dashboard &amp; redirect stats</li>
+                            </ul>
                         </div>
                     </div>
                 </div>
             </div>
+            <p class="small text-body-secondary text-center mb-4">
+                Accounts without a card on file remain read-only — existing shortlinks continue to redirect.
+            </p>
             <!-- Feature Cards -->
             <div class="row">
                 <div class="col-md m-2 d-flex align-items-stretch">
@@ -171,6 +212,7 @@
                     </div>
                 </div>
             </div>
+        </div>
     </main>
     <!-- Footer -->
     <footer>
