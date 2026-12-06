@@ -64,7 +64,7 @@ func redirectGroupedShortCode(ctx *fiber.Ctx) error {
 		return sendRedirectError(ctx, urlErr)
 	}
 
-	return redirectToDestination(ctx, url, group+"/"+url.ShortURL)
+	return redirectToDestination(ctx, url, controllers.GroupedShortURL(group, url.ShortURL))
 }
 
 func redirectToDestination(ctx *fiber.Ctx, url *models.Url, canonicalShortURL string) error {

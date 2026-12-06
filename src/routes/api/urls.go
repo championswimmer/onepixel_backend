@@ -378,14 +378,18 @@ func createGroupedRandomUrl(ctx *fiber.Ctx) error {
 //	@Router			/urls/groups/{group}/{shortcode} [get]
 func getGroupedUrlInfo(ctx *fiber.Ctx) error {
 	group := ctx.Params("group")
-	shortcode := ctx.Params("shortcode")
-
-	urlGroup, groupErr := urlsController.GetUrlGroupByShortPath(group)
-	if groupErr != nil {
-		return sendUrlControllerError(ctx, groupErr)
+	validErr := validators.ValidateRedirectGroupRequest(group)
+	if validErr != nil {
+		return validators.SendValidationError(ctx, validErr)
 	}
 
-	longUrl, hitCount, err := urlsController.GetUrlInfoInGroup(shortcode, urlGroup.ID)
+	shortcode := ctx.Params("shortcode")
+	validErr = validators.ValidateRedirectShortCodeRequest(shortcode)
+	if validErr != nil {
+		return validators.SendValidationError(ctx, validErr)
+	}
+
+	longUrl, hitCount, err := urlsController.GetUrlInfoInGroup(group, shortcode)
 	if err != nil {
 		return sendUrlControllerError(ctx, err)
 	}

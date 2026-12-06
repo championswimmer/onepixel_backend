@@ -98,6 +98,20 @@ func TestUrlsRoute_GroupedUrls(t *testing.T) {
 	err = db.GetEventsDB().Model(&models.EventRedirect{}).Where("short_url = ?", "grpE2E/grp123").Count(&redirectCount).Error
 	assert.Nil(t, err)
 	assert.GreaterOrEqual(t, redirectCount, int64(1))
+
+	// the info endpoint counts the hits of the grouped URL
+	infoResp := lo.Must(tests.App.Test(httptest.NewRequest("GET", "/api/v1/urls/groups/grpE2E/grp123", nil)))
+	assert.Equal(t, 200, infoResp.StatusCode)
+	var info dtos.UrlInfoResponse
+	assert.Nil(t, json.Unmarshal(lo.Must(io.ReadAll(infoResp.Body)), &info))
+	assert.Equal(t, "https://example.com/grouped-specific", info.LongURL)
+	assert.Equal(t, int64(1), info.HitCount)
+
+	// unknown group, unknown shortcode and malformed group names are all 404
+	for _, path := range []string{"nogroup/grp123", "grpE2E/nocode", "0grpE2E/grp123"} {
+		resp := lo.Must(tests.App.Test(httptest.NewRequest("GET", "/api/v1/urls/groups/"+path, nil)))
+		assert.Equal(t, 404, resp.StatusCode, path)
+	}
 }
 
 func createGroupRequest(body string, headers map[string]string) *http.Request {

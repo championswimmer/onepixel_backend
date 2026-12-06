@@ -262,16 +262,23 @@ func (c *UrlsController) GetUrlGroupsByCreator(userId uint64) ([]models.UrlGroup
 }
 
 func (c *UrlsController) GetUrlInfo(shortcode string) (longUrl string, hitCount int64, err error) {
-	return c.GetUrlInfoInGroup(shortcode, _defaultUrlGroupId)
+	return c.getUrlInfo(_defaultUrlGroupId, shortcode, shortcode)
 }
 
-func (c *UrlsController) GetUrlInfoInGroup(shortcode string, urlGroupID uint64) (longUrl string, hitCount int64, err error) {
+// GetUrlInfoInGroup expects an already validated group name, as a group's ID is its name decoded.
+func (c *UrlsController) GetUrlInfoInGroup(group string, shortcode string) (longUrl string, hitCount int64, err error) {
+	groupID := lo.Must(utils.Radix64Decode(group))
+	return c.getUrlInfo(groupID, shortcode, GroupedShortURL(group, shortcode))
+}
+
+// getUrlInfo looks up the URL, and counts the hits that were logged under eventShortURL.
+func (c *UrlsController) getUrlInfo(urlGroupID uint64, shortcode string, eventShortURL string) (longUrl string, hitCount int64, err error) {
 	url, err := c.GetUrlWithShortCodeInGroup(shortcode, urlGroupID)
 	if err != nil {
 		return "", 0, err
 	}
 
-	hitCount, err = c.eventsController.GetRedirectsCountForShortCode(shortcode)
+	hitCount, err = c.eventsController.GetRedirectsCountForShortCode(eventShortURL)
 	if err != nil {
 		return "", 0, err
 	}
