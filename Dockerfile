@@ -1,4 +1,4 @@
-FROM --platform=amd64 golang:1.24 AS builder
+FROM --platform=amd64 golang:1.24-bookworm AS builder
 
 # Install CA certificates
 RUN apt-get update && apt-get install -y ca-certificates

@@ -8,7 +8,7 @@ import (
 )
 
 // StripePlanConfig holds non-secret Stripe catalog metadata for a subscription tier.
-// Secret values (STRIPE_API_KEY, STRIPE_WEBHOOK_SECRET) must never be committed here
+// Secret values (STRIPE_BILLING_KEY / STRIPE_API_KEY, STRIPE_WEBHOOK_SECRET) must never be committed here
 // and should only be injected via runtime environment secrets.
 type StripePlanConfig struct {
 	Key         string
