@@ -1,9 +1,24 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
+import { getTierBadge } from '../utils/billing'
 
 const route = useRoute()
-const { user, isAdmin, isAdminKeyActive, adminKeyEnabled, logout, toggleAdminKey } = useAuth()
+const {
+  user,
+  tier,
+  canCreateUrls,
+  canUseGroups,
+  isAdmin,
+  isAdminKeyActive,
+  adminKeyEnabled,
+  logout,
+  toggleAdminKey,
+} = useAuth()
+
+const showNavbar = computed(() => route.name !== 'login' && route.name !== 'signup')
+const tierBadge = computed(() => getTierBadge(tier.value, canCreateUrls.value))
 
 function handleLogout() {
   logout()
@@ -12,7 +27,7 @@ function handleLogout() {
 </script>
 
 <template>
-  <nav v-if="route.name !== 'login'" class="navbar navbar-expand-md bg-body-tertiary border-bottom mb-4">
+  <nav v-if="showNavbar" class="navbar navbar-expand-md bg-body-tertiary border-bottom mb-4">
     <div class="container">
       <router-link to="/" class="navbar-brand font-monospace fw-bold">1px.li</router-link>
 
@@ -42,7 +57,7 @@ function handleLogout() {
               <i class="bi bi-plus-circle me-1"></i> Create
             </router-link>
           </li>
-          <li v-if="isAdmin" class="nav-item">
+          <li v-if="canUseGroups || isAdmin" class="nav-item">
             <router-link to="/groups/new" class="nav-link" active-class="active">
               <i class="bi bi-folder-plus me-1"></i> New Group
             </router-link>
@@ -72,12 +87,20 @@ function handleLogout() {
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
               <i class="bi bi-person-circle me-1"></i> {{ user?.email }}
+              <span v-if="user" class="badge ms-1" :class="tierBadge.badgeClass">
+                {{ tierBadge.shortLabel }}
+              </span>
               <span v-if="isAdmin" class="badge bg-warning text-dark ms-1">Admin</span>
             </a>
             <ul class="dropdown-menu dropdown-menu-end">
               <li>
                 <router-link to="/account" class="dropdown-item">
                   <i class="bi bi-gear me-1"></i> Account
+                </router-link>
+              </li>
+              <li>
+                <router-link to="/billing" class="dropdown-item">
+                  <i class="bi bi-credit-card me-1"></i> Billing & Plans
                 </router-link>
               </li>
               <li><hr class="dropdown-divider" /></li>

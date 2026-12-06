@@ -4,6 +4,11 @@ export interface LoginRequest {
   password: string
 }
 
+export interface SignupRequest {
+  email: string
+  password: string
+}
+
 export interface CreateUrlRequest {
   long_url: string
 }
@@ -18,11 +23,56 @@ export interface UpdateUserRequest {
   password: string
 }
 
+// Billing & Tier types
+export interface TierLimits {
+  can_create_urls: boolean
+  max_total_links: number
+  max_links_per_day: number
+  max_links_per_minute: number
+  max_groups: number
+  min_group_name_length: number
+}
+
+export interface PlanOption {
+  key: string // 'pro_yearly' | 'max_yearly'
+  tier: string // 'pro' | 'max'
+  name: string
+  currency: string // 'usd'
+  unit_amount: number // 1000 or 4000
+  interval: string // 'year'
+  limits: TierLimits
+}
+
+export interface PlansResponse {
+  trial_period_days: number
+  plans: PlanOption[]
+}
+
+export interface CheckoutSessionResponse {
+  url: string
+  session_id: string
+}
+
+export interface PortalSessionResponse {
+  url: string
+}
+
 // Response types
 export interface UserResponse {
   id: number
   email: string
-  token: string
+  tier: 'free' | 'trial' | 'pro' | 'max' | string
+  subscription_status: string // 'none' | 'incomplete' | 'trialing' | 'active' | 'past_due' | 'canceled' | 'unpaid' | 'paused' | 'comped'
+  has_payment_method: boolean
+  has_billing_account: boolean
+  billing_risk_flag: string // 'none' | 'disputed' | 'fraud_warning' | 'suspended'
+  trial_ends_at?: string | null
+  current_period_end?: string | null
+  cancel_at_period_end: boolean
+  can_create_urls: boolean
+  can_use_groups: boolean
+  limits: TierLimits
+  token?: string | null
 }
 
 export interface UrlResponse {

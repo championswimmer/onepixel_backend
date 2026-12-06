@@ -38,8 +38,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (response.status === 401) {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
-    window.location.hash = '#/login'
-    throw new ApiError(401, 'Unauthorized')
+    const currentHash = window.location.hash
+    if (!currentHash.startsWith('#/login') && !currentHash.startsWith('#/signup')) {
+      window.location.hash = '#/login'
+    }
+    const body = await response.json().catch(() => ({ message: 'Unauthorized' }))
+    throw new ApiError(401, body.message || 'Unauthorized')
   }
 
   if (!response.ok) {
@@ -54,8 +58,11 @@ export function get<T>(path: string): Promise<T> {
   return request<T>(path, { method: 'GET' })
 }
 
-export function post<T>(path: string, body: unknown): Promise<T> {
-  return request<T>(path, { method: 'POST', body: JSON.stringify(body) })
+export function post<T>(path: string, body?: unknown): Promise<T> {
+  return request<T>(path, {
+    method: 'POST',
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
 }
 
 export function put<T>(path: string, body: unknown): Promise<T> {

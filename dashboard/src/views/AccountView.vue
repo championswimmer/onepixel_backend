@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useAuth } from '../composables/useAuth'
 import { updateUser } from '../api/users'
+import PlanStatusCard from '../components/PlanStatusCard.vue'
 
-const { user, isAdmin, adminKey, setAdminKey, clearAdminKey } = useAuth()
+const { user, isAdmin, adminKey, setAdminKey, clearAdminKey, refreshUser } = useAuth()
+
+onMounted(() => {
+  refreshUser().catch(() => null)
+})
 
 const newPassword = ref('')
 const confirmPassword = ref('')
@@ -66,6 +71,14 @@ function handleClearAdminKey() {
 <template>
   <div>
     <h4 class="mb-4">Account</h4>
+
+    <div v-if="user" style="max-width: 640px;">
+      <PlanStatusCard
+        title="Subscription & Billing"
+        portal-label="Manage Subscription"
+        subscribe-label="Subscribe / Start Trial"
+      />
+    </div>
 
     <div class="card mb-4" style="max-width: 500px;">
       <div class="card-body">

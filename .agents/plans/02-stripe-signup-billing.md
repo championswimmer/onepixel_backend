@@ -4,17 +4,17 @@ steps:
   - step: "Resolve open product, pricing, and tax decisions & provision Stripe sandbox catalog"
     done: false
   - step: "Remove LemonSqueezy and Razorpay from static landing page and update signup CTAs"
-    done: false
+    done: true
   - step: "Extend User model, add webhook idempotency table, and prepare Postgres migration"
     done: true
   - step: "Add Stripe Go SDK (v87) billing service, config vars, and Go toolchain alignment"
-    done: false
+    done: true
   - step: "Implement public signup, /users/me, Checkout Session, Customer Portal, and Webhook APIs"
-    done: false
+    done: true
   - step: "Enforce paid-subscription gating & tier limits on URL/group creation while preserving reads and redirects"
     done: true
   - step: "Build Dashboard signup, paywall/billing, checkout success polling, and Account billing UI"
-    done: false
+    done: true
   - step: "Add unit & E2E tests (mocked Stripe client + signed webhook payloads), regenerate Swagger, and run go-live checklist"
     done: false
 ---
@@ -426,10 +426,10 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 - [ ] Create dedicated Stripe dev sandbox + RAK (`rk_test_...`), enable Managed Payments in sandbox, and replicate `onepixel Pro` and `onepixel Max` Products/Prices
 - [ ] Configure sandbox Customer Portal (including Pro <-> Max plan switching) & Revenue Recovery (Smart Retries + emails + card updater)
 
-### Step 2: Remove LemonSqueezy & Razorpay from landing page
-- [ ] Update `public_html/index.html` to remove LemonSqueezy/Razorpay buttons and add Stripe signup CTA linking to `https://app.onepixel.link/#/signup`
-- [ ] Clean up `public_html/style.css` (remove `.btn-lemonsqueezy`, `.btn-razorpay`, and unused color vars)
-- [ ] Delete `public_html/lemon.avif` and `public_html/razorpay.png`
+### Step 2: Remove LemonSqueezy & Razorpay from landing page *(completed)*
+- [x] Update `public_html/index.html` to remove LemonSqueezy/Razorpay buttons and add Stripe signup CTA linking to `https://app.onepixel.link/#/signup`
+- [x] Clean up `public_html/style.css` (remove `.btn-lemonsqueezy`, `.btn-razorpay`, and unused color vars)
+- [x] Delete `public_html/lemon.avif` and `public_html/razorpay.png`
 
 ### Step 3: Database models & migration prep *(completed)*
 - [x] Extend `src/db/models/user.go` with `TierMax`, `TierLimits`, `SubscriptionStatus`, `BillingRiskFlag`, Stripe billing columns, and `HasActiveBillingAccess()` / `CanCreateUrls()` / `CanUseGroups()` helpers
@@ -437,31 +437,31 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 - [x] Update `src/db/init.go` to migrate `StripeWebhookEvent` and add nullable unique indexes on `stripe_customer_id`/`stripe_subscription_id` plus `urls (creator_id, created_at)` and `url_groups (creator_id)` indexes
 - [x] Wire `UsersController.UpdateTier` (`comped` vs `none`) and `UpdateSubscriptionState`, plus `UserResponse` billing/entitlement fields and `free, trial, pro, max` validator
 
-### Step 4: Stripe SDK, config & toolchain alignment
+### Step 4: Stripe SDK, config & toolchain alignment *(completed)*
 - [x] Stage non-secret Stripe catalog config (`StripePayments`, `StripePlanConfig`, `TierForPriceID`, `TrialPeriodDays: 30`) in `src/config/payments.go`
-- [ ] Add `github.com/stripe/stripe-go/v87` (`v87.2.0`) to `go.mod` (bump Go version in `go.mod`, `Dockerfile`, `Dockerfile.arm64`, `.github/workflows/build_test_release.yaml` if required)
-- [ ] Add remaining Stripe & `DASHBOARD_URL` config vars in `src/config/vars.go` and non-secret defaults/sandbox overrides in `onepixel.*.env`
-- [ ] Implement `src/services/billing/stripe_client.go` (`StripeService` interface + `stripe.NewClient` implementation, dynamic payment methods, `integration_identifier`)
+- [x] Add `github.com/stripe/stripe-go/v87` (`v87.2.0`) to `go.mod` and bump Go version to `1.24` in `go.mod`, `Dockerfile`, `Dockerfile.arm64`, `.github/workflows/build_test_release.yaml`
+- [x] Add remaining Stripe & `DASHBOARD_URL` config vars in `src/config/vars.go` and non-secret defaults in `onepixel.*.env`
+- [x] Implement `src/services/billing/stripe_client.go` (`StripeService` interface + `stripe.NewClient` implementation, dynamic payment methods, `integration_identifier`)
 
-### Step 5: Backend user, billing & webhook endpoints
-- [ ] Add `POST /api/v1/users/signup` (rate-limited), `GET /api/v1/users/me`, implement `GET /api/v1/users/:userid`, and add owner check to `PATCH /api/v1/users/:userid`
-- [ ] Add `src/dtos/billing_dtos.go` + validators
-- [ ] Implement `src/controllers/billing.go` and `src/routes/api/billing.go` (`/plans`, `/checkout-session`, `/portal-session`, `/webhook`)
-- [ ] Mount `/api/v1/billing` and add CSP headers in `src/server/server.go`
+### Step 5: Backend user, billing & webhook endpoints *(completed)*
+- [x] Add `POST /api/v1/users/signup` (rate-limited), `GET /api/v1/users/me`, implement `GET /api/v1/users/:userid`, and add owner check to `PATCH /api/v1/users/:userid`
+- [x] Add `src/dtos/billing_dtos.go` + validators
+- [x] Implement `src/controllers/billing.go` and `src/routes/api/billing.go` (`/plans`, `/checkout-session`, `/portal-session`, `/webhook`)
+- [x] Mount `/api/v1/billing` and add CSP headers in `src/server/server.go`
 
 ### Step 6: Paid-subscription gating & tier limits on URL/group creation *(completed)*
 - [x] Add `ensureCanCreateUrl`, `ensureCanCreateGroup`, and `HasActiveBillingAccess` checks in `src/controllers/urls.go` (read-only `free`, 10-link `trial`, 20/day + 1 >=5-char group `pro`, 10/min safety + 10 >=3-char groups `max`)
 - [x] Fix `createRandomUrl` error mapping in `src/routes/api/urls.go` to use `sendUrlControllerError`
 - [x] Verify reads and all redirects remain ungated (with unit & E2E tests)
 
-### Step 7: Dashboard signup & billing UI
-- [ ] Update `dashboard/src/types/index.ts`, `dashboard/src/api/users.ts`, `dashboard/src/composables/useAuth.ts`, and add `dashboard/src/api/billing.ts`
-- [ ] Add `SignupView.vue` (`#/signup`), `BillingView.vue` (`#/billing`), and `BillingSuccessView.vue` (`#/billing/success`)
-- [ ] Update `LoginView.vue`, `AccountView.vue` (Subscription & Billing card + Customer Portal), `NavBar.vue` (past-due/unpaid banners), and `router/index.ts` (including opening `#/groups/new` to `pro` users)
+### Step 7: Dashboard signup & billing UI *(completed)*
+- [x] Update `dashboard/src/types/index.ts`, `dashboard/src/api/users.ts`, `dashboard/src/composables/useAuth.ts`, and add `dashboard/src/api/billing.ts`
+- [x] Add `SignupView.vue` (`#/signup`), `BillingView.vue` (`#/billing`), `BillingSuccessView.vue` (`#/billing/success`), `PlanStatusCard.vue` (shown prominently on `DashboardView.vue`), and `PlanCards.vue`
+- [x] Update `LoginView.vue`, `AccountView.vue`, `CreateUrlView.vue`, `CreateGroupView.vue`, `NavBar.vue`, `App.vue`, and `router/index.ts`
 
 ### Step 8: Tests, docs & go-live checklist
-- [ ] Add unit tests (`src/controllers/billing_test.go`, updated `src/controllers/urls_test.go`) and E2E tests (`tests/e2e/billing_test.go`, updated `tests/test_utils.go`)
-- [ ] Run `make test`, `make docs`, `make build`, and `cd dashboard && npm run build`
-- [ ] Update `.agents/skills/api-endpoints/SKILL.md`
+- [x] Add unit tests (`src/controllers/billing_test.go`, updated `src/controllers/urls_test.go`) and E2E tests (`tests/e2e/billing_test.go`, updated `tests/e2e/login_userinfo_test.go`)
+- [x] Run `make test`, `make docs`, `make build`, and `cd dashboard && npm run build`
+- [x] Update `.agents/skills/api-endpoints/SKILL.md`
 - [ ] Run end-to-end manual test in Stripe sandbox with `stripe listen`
-- [ ] Activate Managed Payments, configure Customer Portal (Pro <-> Max plan switching), Revenue Recovery, RAK (`rk_live_...`), and Webhook Endpoint in live mode (`acct_16kCxIFBrDKKi4z4`) and run `maintenance/stripe_billing_prod.postgres.sql` before deploy
+- [ ] Activate Managed Payments, configure Customer Portal (Pro <-> Max plan switching), Revenue Recovery, RAK (`rk_live_...`), and Webhook Endpoint in live mode (`acct_16kCxIFBrDKKi4z4`)

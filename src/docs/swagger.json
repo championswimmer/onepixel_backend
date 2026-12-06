@@ -21,6 +21,171 @@
     "host": "onepixel.link",
     "basePath": "/api/v1",
     "paths": {
+        "/billing/checkout-session": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Creates a hosted Stripe Checkout Session for a subscription plan (30-day trial for first-time subscribers)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "billing"
+                ],
+                "summary": "Create Stripe Checkout Session",
+                "operationId": "create-checkout-session",
+                "parameters": [
+                    {
+                        "description": "Checkout plan selection",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dtos.CreateCheckoutSessionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.CheckoutSessionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "The request body is not valid",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "User already has an active or trialing subscription",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid price_key",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/billing/plans": {
+            "get": {
+                "description": "Returns available subscription plans, trial duration, and tier limits",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "billing"
+                ],
+                "summary": "List subscription billing plans",
+                "operationId": "get-billing-plans",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.PlansResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/billing/portal-session": {
+            "post": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Creates a Stripe Billing Portal session for managing an existing billing account",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "billing"
+                ],
+                "summary": "Create Stripe Customer Portal Session",
+                "operationId": "create-portal-session",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.PortalSessionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "User does not have a billing account",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/billing/webhook": {
+            "post": {
+                "description": "Receives and verifies signed Stripe webhook events and updates subscription state idempotently",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "billing"
+                ],
+                "summary": "Handle Stripe webhooks",
+                "operationId": "handle-stripe-webhook",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Stripe webhook signature header",
+                        "name": "Stripe-Signature",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.WebhookAckResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid webhook signature or payload",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/urls": {
             "get": {
                 "security": [
@@ -674,9 +839,108 @@
                 }
             }
         },
+        "/users/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "description": "Returns fresh user profile, tier, billing status, and limits from DB for the authenticated user",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get current authenticated user info",
+                "operationId": "get-current-user-info",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.UserResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/signup": {
+            "post": {
+                "description": "Public self-serve registration endpoint returning user info and JWT",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Sign up a new user account",
+                "operationId": "signup-user",
+                "parameters": [
+                    {
+                        "description": "User",
+                        "name": "user",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dtos.CreateUserRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.UserResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "The request body is not valid",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "User with this email already exists",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid email or password",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/users/{userid}": {
             "get": {
-                "description": "Get user info",
+                "security": [
+                    {
+                        "BearerToken": []
+                    },
+                    {
+                        "APIKeyAuth": []
+                    }
+                ],
+                "description": "Get user info by ID (must match authenticated user unless admin key is used)",
                 "consumes": [
                     "application/json"
                 ],
@@ -697,9 +961,39 @@
                         "required": true
                     }
                 ],
-                "responses": {}
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.UserResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
             },
             "patch": {
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
                 "description": "Update user info",
                 "consumes": [
                     "application/json"
@@ -730,7 +1024,38 @@
                         }
                     }
                 ],
-                "responses": {}
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.UserResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "The request body is not valid",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Email and password are required",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    }
+                }
             }
         },
         "/users/{userid}/tier": {
@@ -800,6 +1125,28 @@
         }
     },
     "definitions": {
+        "dtos.CheckoutSessionResponse": {
+            "type": "object",
+            "properties": {
+                "session_id": {
+                    "type": "string",
+                    "example": "cs_test_123"
+                },
+                "url": {
+                    "type": "string",
+                    "example": "https://checkout.stripe.com/c/pay/cs_test_123"
+                }
+            }
+        },
+        "dtos.CreateCheckoutSessionRequest": {
+            "type": "object",
+            "properties": {
+                "price_key": {
+                    "type": "string",
+                    "example": "pro_yearly"
+                }
+            }
+        },
         "dtos.CreateUrlGroupRequest": {
             "type": "object",
             "properties": {
@@ -852,6 +1199,62 @@
                 },
                 "password": {
                     "type": "string"
+                }
+            }
+        },
+        "dtos.PlanOptionResponse": {
+            "type": "object",
+            "properties": {
+                "currency": {
+                    "type": "string",
+                    "example": "usd"
+                },
+                "interval": {
+                    "type": "string",
+                    "example": "year"
+                },
+                "key": {
+                    "type": "string",
+                    "example": "pro_yearly"
+                },
+                "limits": {
+                    "$ref": "#/definitions/models.TierLimits"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "onepixel Pro"
+                },
+                "tier": {
+                    "type": "string",
+                    "example": "pro"
+                },
+                "unit_amount": {
+                    "type": "integer",
+                    "example": 1000
+                }
+            }
+        },
+        "dtos.PlansResponse": {
+            "type": "object",
+            "properties": {
+                "plans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dtos.PlanOptionResponse"
+                    }
+                },
+                "trial_period_days": {
+                    "type": "integer",
+                    "example": 30
+                }
+            }
+        },
+        "dtos.PortalSessionResponse": {
+            "type": "object",
+            "properties": {
+                "url": {
+                    "type": "string",
+                    "example": "https://billing.stripe.com/p/session/bps_test_123"
                 }
             }
         },
@@ -917,6 +1320,10 @@
         "dtos.UserResponse": {
             "type": "object",
             "properties": {
+                "billing_risk_flag": {
+                    "type": "string",
+                    "example": "none"
+                },
                 "can_create_urls": {
                     "type": "boolean",
                     "example": false
@@ -936,6 +1343,10 @@
                     "type": "string",
                     "example": "user@test.com"
                 },
+                "has_billing_account": {
+                    "type": "boolean",
+                    "example": false
+                },
                 "has_payment_method": {
                     "type": "boolean",
                     "example": false
@@ -943,6 +1354,9 @@
                 "id": {
                     "type": "integer",
                     "example": 1
+                },
+                "limits": {
+                    "$ref": "#/definitions/models.TierLimits"
                 },
                 "subscription_status": {
                     "type": "string",
@@ -958,6 +1372,43 @@
                 },
                 "trial_ends_at": {
                     "type": "string"
+                }
+            }
+        },
+        "dtos.WebhookAckResponse": {
+            "type": "object",
+            "properties": {
+                "received": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "models.TierLimits": {
+            "type": "object",
+            "properties": {
+                "can_create_urls": {
+                    "type": "boolean"
+                },
+                "max_groups": {
+                    "description": "0 = groups not allowed",
+                    "type": "integer"
+                },
+                "max_links_per_day": {
+                    "description": "0 = unlimited (rolling 24h window)",
+                    "type": "integer"
+                },
+                "max_links_per_minute": {
+                    "description": "0 = unlimited (rolling 1m safety window)",
+                    "type": "integer"
+                },
+                "max_total_links": {
+                    "description": "0 = unlimited",
+                    "type": "integer"
+                },
+                "min_group_name_length": {
+                    "description": "0 = groups not allowed",
+                    "type": "integer"
                 }
             }
         }
@@ -982,6 +1433,10 @@
         {
             "description": "Operations about urls",
             "name": "urls"
+        },
+        {
+            "description": "Billing and Stripe subscription operations",
+            "name": "billing"
         }
     ]
 }

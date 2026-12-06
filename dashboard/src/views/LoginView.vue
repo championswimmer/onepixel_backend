@@ -67,6 +67,13 @@ async function handleSubmit() {
             Sign in
           </button>
         </form>
+
+        <div class="text-center mt-3 small text-body-secondary">
+          Need an account?
+          <router-link to="/signup" class="text-decoration-none">
+            Start your 1-month free trial
+          </router-link>
+        </div>
       </div>
     </div>
   </div>

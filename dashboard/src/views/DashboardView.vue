@@ -1,19 +1,29 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getUrls } from '../api/urls'
+import { useAuth } from '../composables/useAuth'
 import type { UrlResponse } from '../types'
 import UrlTable from '../components/UrlTable.vue'
+import PlanStatusCard from '../components/PlanStatusCard.vue'
+
+const { user, refreshUser } = useAuth()
 
 const urls = ref<UrlResponse[]>([])
 const loading = ref(true)
 const error = ref('')
-
 const urlCount = ref(0)
 
 onMounted(async () => {
   try {
-    urls.value = await getUrls()
-    urlCount.value = urls.value.length
+    const [, fetchedUrls] = await Promise.all([
+      refreshUser().catch((err) => {
+        if (err?.status === 401) throw err
+        return null
+      }),
+      getUrls(),
+    ])
+    urls.value = fetchedUrls
+    urlCount.value = fetchedUrls.length
   } catch (e: any) {
     error.value = e.message || 'Failed to load data'
   } finally {
@@ -35,6 +45,8 @@ onMounted(async () => {
     </div>
 
     <template v-else>
+      <PlanStatusCard v-if="user" />
+
       <div class="row mb-4">
         <div class="col-md-4 mb-3">
           <div class="card">

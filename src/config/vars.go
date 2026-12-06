@@ -33,6 +33,12 @@ var PosthogApiKey string
 
 var AllowedOrigins string
 
+var StripeApiKey string
+var StripeWebhookSecret string
+var StripePortalConfigID string
+var StripeTaxIdCollection bool
+var DashboardUrl string
+
 // should run after env.go#init as this `vars` is alphabetically after `env`
 func init() {
 	Env, _ = lo.Coalesce(
@@ -71,4 +77,12 @@ func init() {
 	JwtDurationDays, _ = strconv.Atoi(os.Getenv("JWT_DURATION_DAYS"))
 	PosthogApiKey = os.Getenv("POSTHOG_API_KEY")
 	AllowedOrigins = os.Getenv("ALLOWED_ORIGINS") // P8bfd
+	StripeApiKey = os.Getenv("STRIPE_API_KEY")
+	StripeWebhookSecret = os.Getenv("STRIPE_WEBHOOK_SECRET")
+	StripePortalConfigID = os.Getenv("STRIPE_PORTAL_CONFIG_ID")
+	StripeTaxIdCollection, _ = strconv.ParseBool(os.Getenv("STRIPE_TAX_ID_COLLECTION"))
+	DashboardUrl, _ = lo.Coalesce(
+		os.Getenv("DASHBOARD_URL"),
+		"http://localhost:5173",
+	)
 }

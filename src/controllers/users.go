@@ -101,6 +101,38 @@ func (c *UsersController) FindUserByEmail(email string) (*models.User, error) {
 	return user, nil
 }
 
+// FindUserByID finds a user by primary key ID.
+func (c *UsersController) FindUserByID(userID uint64) (*models.User, error) {
+	user := &models.User{}
+	if err := c.db.First(user, userID).Error; err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+// FindUserByStripeCustomerID finds a user by Stripe customer ID.
+func (c *UsersController) FindUserByStripeCustomerID(customerID string) (*models.User, error) {
+	user := &models.User{}
+	if err := c.db.Where("stripe_customer_id = ?", customerID).First(user).Error; err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+// FindUserByStripeSubscriptionID finds a user by Stripe subscription ID.
+func (c *UsersController) FindUserByStripeSubscriptionID(subscriptionID string) (*models.User, error) {
+	user := &models.User{}
+	if err := c.db.Where("stripe_subscription_id = ?", subscriptionID).First(user).Error; err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+// SetStripeCustomerID persists the Stripe customer ID on a user record.
+func (c *UsersController) SetStripeCustomerID(userID uint64, customerID string) error {
+	return c.db.Model(&models.User{}).Where("id = ?", userID).Update("stripe_customer_id", customerID).Error
+}
+
 func (c *UsersController) VerifyEmailAndPassword(email string, password string) (*models.User, error) {
 	user, err := c.FindUserByEmail(email)
 	if err != nil {

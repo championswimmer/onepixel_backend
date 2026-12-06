@@ -22,13 +22,26 @@ Source: `src/routes/api/users.go`
 
 | Method  | Path                | Auth                     | Description                                                        |
 | ------- | ------------------- | ------------------------ | ------------------------------------------------------------------ |
-| `POST`  | `/users`            | **X-API-Key** (required) | Register a new user. Returns JWT token. 409 if email exists.       |
+| `POST`  | `/users`            | **X-API-Key** (required) | Register a new user (admin). Returns JWT token. 409 if email exists. |
+| `POST`  | `/users/signup`     | None (rate-limited)      | Public self-signup (password >= 8 chars). Starts on `free`. Returns JWT token. 409 if email exists. |
 | `POST`  | `/users/login`      | None                     | Login with email/password. Returns JWT token. 401 if invalid.      |
-| `GET`   | `/users/{userid}`   | **JWT** (required)       | Get user info (currently returns placeholder).                     |
-| `PATCH` | `/users/{userid}`   | **JWT** (required)       | Update user password. Returns updated user and new JWT token.      |
+| `GET`   | `/users/me`         | **JWT** (required)       | Get the authenticated user's fresh account & billing state.        |
+| `GET`   | `/users/{userid}`   | **JWT** (required)       | Get user info (owner or admin only; 403 otherwise).                |
+| `PATCH` | `/users/{userid}`   | **JWT** (required)       | Update user password (owner only; 403 otherwise). Returns updated user and new JWT token. |
 | `PATCH` | `/users/{userid}/tier` | **X-API-Key** (required) | Set account tier (`free`, `trial`, `pro`, `max`). 422 if invalid, 404 if user unknown. |
 
-User responses include `tier`, `subscription_status`, `has_payment_method`, `trial_ends_at`, `current_period_end`, `cancel_at_period_end`, `can_create_urls`, and `can_use_groups`. New/older users without a card start on `free` (`subscription_status: none`). See "Account tiers" below.
+User responses include `tier`, `subscription_status`, `has_payment_method`, `has_billing_account`, `billing_risk_flag`, `trial_ends_at`, `current_period_end`, `cancel_at_period_end`, `can_create_urls`, `can_use_groups`, and `limits`. New/older users without a card start on `free` (`subscription_status: none`). See "Account tiers" below.
+
+## Billing endpoints (`/api/v1/billing`)
+
+Source: `src/routes/api/billing.go`
+
+| Method | Path                         | Auth                 | Description                                                                 |
+| ------ | ---------------------------- | -------------------- | --------------------------------------------------------------------------- |
+| `GET`  | `/billing/plans`             | None                 | List public Pro ($10/yr) & Max ($40/yr) plan metadata and 30-day trial info. |
+| `POST` | `/billing/checkout-session`  | **JWT** (required)   | Create a Stripe Managed Payments subscription Checkout Session (`pro_yearly` or `max_yearly`). 409 if active/trialing subscription already exists. |
+| `POST` | `/billing/portal-session`    | **JWT** (required)   | Create a Stripe Customer Portal session for an existing billing customer. 400 if no Stripe customer on file. |
+| `POST` | `/billing/webhook`           | **Stripe-Signature** | Verified, idempotent Stripe webhook receiver syncing subscriptions, trials, renewals, and risk flags. |
 
 ## URLs endpoints (`/api/v1/urls`)
 

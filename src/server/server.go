@@ -34,6 +34,8 @@ import (
 //	@tag.description			Operations about users
 //	@tag.name					urls
 //	@tag.description			Operations about urls
+//	@tag.name					billing
+//	@tag.description			Billing and Stripe subscription operations
 //
 //	@securityDefinitions.apiKey	BearerToken
 //	@in							header
@@ -44,11 +46,27 @@ import (
 func CreateAdminApp() *fiber.App {
 	app := fiber.New()
 
+	cspHeader := strings.Join([]string{
+		"default-src 'self'",
+		"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.googletagmanager.com https://us-assets.i.posthog.com https://*.posthog.com https://*.stripe.com https://*.link.com",
+		"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.stripe.com",
+		"font-src 'self' data: https://cdn.jsdelivr.net",
+		"img-src 'self' data: https://*.stripe.com https://*.link.com",
+		"connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://us.i.posthog.com https://*.posthog.com https://*.stripe.com https://*.link.com",
+		"frame-src 'self' https://*.stripe.com https://*.link.com",
+	}, "; ")
+
+	app.Use(func(c *fiber.Ctx) error {
+		c.Set("Content-Security-Policy", cspHeader)
+		return c.Next()
+	})
+
 	apiV1 := app.Group("/api/v1")
 
 	apiV1.Route("/users", api.UsersRoute())
 	apiV1.Route("/urls", api.UrlsRoute())
 	apiV1.Route("/stats", api.StatsRoute())
+	apiV1.Route("/billing", api.BillingRoute())
 
 	if config.Env == "production" {
 		docs.SwaggerInfo.Host = config.AdminHost

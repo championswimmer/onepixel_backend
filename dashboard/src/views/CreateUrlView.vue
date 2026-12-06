@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { createRandomUrl, createCustomUrl, createGroupedRandomUrl, createGroupedCustomUrl, getUrlGroups } from '../api/urls'
+import { createPortalSession } from '../api/billing'
+import { ApiError } from '../api/client'
+import { useAuth } from '../composables/useAuth'
 import type { UrlResponse, UrlGroupResponse } from '../types'
+
+const { canCreateUrls, canUseGroups, hasBillingAccount } = useAuth()
 
 const longUrl = ref('')
 const customShortcode = ref('')
@@ -10,6 +15,8 @@ const groupName = ref('')
 const useGroup = ref(false)
 const loading = ref(false)
 const error = ref('')
+const isPaymentError = ref(false)
+const portalLoading = ref(false)
 const result = ref<UrlResponse | null>(null)
 const copied = ref(false)
 
@@ -65,6 +72,7 @@ onMounted(() => {
 
 async function handleSubmit() {
   error.value = ''
+  isPaymentError.value = false
   result.value = null
   loading.value = true
 
@@ -88,8 +96,21 @@ async function handleSubmit() {
     }
   } catch (e: any) {
     error.value = e.message || 'Failed to create URL'
+    isPaymentError.value = e instanceof ApiError && e.status === 402
   } finally {
     loading.value = false
+  }
+}
+
+async function openPortal() {
+  portalLoading.value = true
+  try {
+    const res = await createPortalSession()
+    window.location.href = res.url
+  } catch (e: any) {
+    error.value = e.message || 'Failed to open billing portal'
+  } finally {
+    portalLoading.value = false
   }
 }
 
@@ -113,12 +134,21 @@ function resetForm() {
   useGroup.value = false
   result.value = null
   error.value = ''
+  isPaymentError.value = false
 }
 </script>
 
 <template>
   <div>
     <h4 class="mb-4">Create Short URL</h4>
+
+    <div v-if="!canCreateUrls" class="alert alert-warning" role="alert">
+      <i class="bi bi-lock-fill me-2"></i>
+      Your account cannot currently create new short URLs.
+      <router-link to="/billing" class="alert-link">
+        Start a free trial or manage billing
+      </router-link>.
+    </div>
 
     <div v-if="result" class="card border-success mb-4">
       <div class="card-body">
@@ -147,7 +177,23 @@ function resetForm() {
     </div>
 
     <form v-else @submit.prevent="handleSubmit">
-      <div v-if="error" class="alert alert-danger">{{ error }}</div>
+      <div v-if="error" class="alert alert-danger" role="alert">
+        <div>{{ error }}</div>
+        <div v-if="isPaymentError" class="mt-2 d-flex flex-wrap gap-2 align-items-center">
+          <router-link to="/billing" class="btn btn-sm btn-dark">
+            View Plans & Billing
+          </router-link>
+          <button
+            v-if="hasBillingAccount"
+            type="button"
+            class="btn btn-sm btn-outline-dark"
+            :disabled="portalLoading"
+            @click="openPortal"
+          >
+            {{ portalLoading ? 'Opening Portal...' : 'Manage Billing Portal' }}
+          </button>
+        </div>
+      </div>
 
       <div class="mb-3">
         <label for="longUrl" class="form-label">Long URL</label>
@@ -172,6 +218,10 @@ function resetForm() {
       </div>
 
       <div v-if="useGroup" class="mb-3">
+        <div v-if="!canUseGroups" class="alert alert-warning py-2 small" role="alert">
+          URL groups require a Pro or Max plan.
+          <router-link to="/billing" class="alert-link">Upgrade in Billing</router-link>.
+        </div>
         <label for="groupName" class="form-label">Group name</label>
         <div class="position-relative">
           <input
