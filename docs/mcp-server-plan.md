@@ -1,3 +1,5 @@
+Status: implemented — see docs/mcp.md for the user/operator guide; this file is the original design record.
+
 # MCP server — architecture plan
 
 Goal: let an AI client (Claude, Cursor, etc.) manage a user's onepixel links over the

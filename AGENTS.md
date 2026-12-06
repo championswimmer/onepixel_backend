@@ -10,7 +10,7 @@ This repository is a Go backend for **onepixel (1px.li)**, an API-first URL shor
   - events DB (`db.GetEventsDB`)
   - GeoIP DB (`db.GetGeoIPDB`)
 - HTTP serving uses Fiber with host-based routing:
-  - `ADMIN_SITE_HOST` -> admin/API app (`server.CreateAdminApp`)
+  - `ADMIN_SITE_HOST` -> admin/API app (`server.CreateAdminApp`); also serves the MCP server (`/mcp`), the OAuth server (`/oauth/*`) and discovery metadata (`/.well-known/*`)
   - `MAIN_SITE_HOST` -> redirect app (`server.CreateMainApp`)
 
 ## Build and test commands
@@ -33,14 +33,20 @@ This repository is a Go backend for **onepixel (1px.li)**, an API-first URL shor
 - `src/server`: Fiber app creation, parser/validator helpers.
 - `src/routes`:
   - `api`: `/api/v1/users`, `/api/v1/urls`, `/api/v1/stats`
+  - `mcp`: fiber wiring for `/mcp` (bearer-token middleware -> MCP streamable HTTP handler).
+  - `oauth`: `/oauth/*` (register, authorize page, token) and `/.well-known/*` metadata.
   - `redirect`: short-code redirects.
+- `src/mcp`: MCP server (go-sdk): `server.go` registers tools/resources, `deps.go` controllers, `errors.go` tool-error mapping, `auth.go` user id from the verified token.
+  - `src/mcp/tools`: tool adapters (`list_urls`, `get_url`, `create_url`, `update_url`, `list_groups`, `create_group`).
+  - `src/mcp/resources`: resources (`onepixel://account`).
 - `src/controllers`: business logic for users/urls/events.
 - `src/db`: DB providers, singleton initialization, migrations.
 - `src/db/models`: GORM models.
-- `src/security`: JWT, password hashing, auth middleware.
+- `src/security`: JWT, password hashing, auth middleware, OAuth/MCP token logic (`oauth.go`).
 - `src/dtos`: request/response DTOs.
 - `src/utils`: logging, radix64, GeoIP helpers, downloads, PostHog.
 - `src/docs`: generated Swagger artifacts.
+- `docs`: hand-written docs (not Swagger): `mcp.md` (MCP user/operator guide), `mcp-server-plan.md` (original design record).
 - `tests`: e2e tests and test DB provider wiring.
 - `tests/providers/test_db_providers.go`: overrides DB providers for test isolation via `db.InjectDBProvider`.
 - `public_html`: static files served by admin app root.
@@ -73,14 +79,16 @@ This repository is a Go backend for **onepixel (1px.li)**, an API-first URL shor
 
 - Admin app (`src/server/server.go`):
   - `/api/v1/users` (registration/login/update)
-  - `/api/v1/urls` (create/query URLs)
+  - `/api/v1/urls` (create/query URLs; `PATCH /:shortcode` and `PATCH /groups/:group/:shortcode` change `long_url` of an owned URL)
   - `/api/v1/stats` (event stats)
+  - `/mcp` (MCP server, streamable HTTP, stateless), `/oauth/*`, `/.well-known/*` (see `docs/mcp.md`)
   - `/docs/*` (Swagger UI)
   - static web pages from `public_html`
 - Main app (`src/server/server.go` + `src/routes/redirect/redirect.go`):
   - redirects by shortcode
   - logs redirect events asynchronously
 - Route handler layering: route handler → `server/parsers` (body parse) → `server/validators` (field validation) → controller method → DTO response. Use `dtos.CreateErrorResponse` for all error payloads.
+- MCP path: tool handler (`src/mcp/tools`) -> `server/validators` -> same controller method -> same DTOs; errors go through `dtos.ErrorResponseFrom` (returned as a tool error result). Routes and tools are thin adapters: no ownership/billing/limit logic outside `src/controllers`. Checklist for new capabilities is in `docs/mcp.md`.
 
 ### Auth and security
 
@@ -90,6 +98,10 @@ This repository is a Go backend for **onepixel (1px.li)**, an API-first URL shor
   - `user`
   - `admin`
 - Passwords are hashed using bcrypt in `src/security/password_hash.go`.
+- MCP/OAuth tokens (`src/security/oauth.go`) are stateless HS256 JWTs signed with a key derived from `JWT_SIGNING_KEY` (`HMAC-SHA256(key, "onepixel-oauth-v1")`), never the raw REST key; a `use` claim (`client|code|access|refresh`) stops one kind being used as another.
+  - Access token: 1h, `aud=config.McpResourceUrl` (`<AdminBaseUrl>/mcp`), required by `security.VerifyMcpAccessToken`; refresh token 30d (no revocation); auth code 5 min, PKCE S256 required, single-use tracked in-process.
+  - `security.ValidateJWT` (REST) rejects tokens carrying `aud`/`use`; REST JWTs and OAuth tokens are not interchangeable.
+  - Rotating `JWT_SIGNING_KEY` invalidates REST and OAuth tokens and registered client ids.
 
 ### Analytics and external integrations
 

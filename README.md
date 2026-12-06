@@ -21,6 +21,26 @@ to
 You can deploy your own instance too
 [![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/template/xAJ1-J?referralCode=T4g5xz)
 
+## Features
+
+* Short links with random or custom short codes, and URL groups (`1px.li/<group>/<code>`)
+* Redirect analytics (hits, countries, referers) with GeoIP enrichment
+* REST API with Swagger docs (`/docs/`), including `PATCH` to change where a short link points
+* **MCP server** so AI assistants can manage your links (see below)
+
+## MCP server
+
+The admin host also serves a [Model Context Protocol](https://modelcontextprotocol.io) server at
+`/mcp` (streamable HTTP, OAuth 2.1 sign-in with your onepixel account). With it, Claude and other
+MCP clients can list, create, update and inspect your short links:
+
+```bash
+claude mcp add --transport http onepixel https://<admin host>/mcp
+```
+
+See [docs/mcp.md](docs/mcp.md) for setup of other clients, the tools, the auth flow, operator
+notes and known limitations. The design record is in [docs/mcp-server-plan.md](docs/mcp-server-plan.md).
+
 ## Databases 
 
 There are two databases used in this project 
