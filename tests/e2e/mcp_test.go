@@ -171,7 +171,7 @@ func TestMcp_Auth(t *testing.T) {
 	} {
 		resp := mcpPost("POST", bearer, list)
 		assert.Equal(t, 401, resp.StatusCode, name)
-		assert.Contains(t, resp.Header.Get("WWW-Authenticate"), "resource_metadata="+metadataURL, name)
+		assert.Contains(t, resp.Header.Get("WWW-Authenticate"), `resource_metadata="`+metadataURL+`"`, name)
 	}
 
 	assert.Equal(t, 200, mcpPost("POST", token, list).StatusCode)

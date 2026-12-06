@@ -88,6 +88,9 @@ ones so HTTP and MCP run exactly the same checks).
 
 ## 3. MCP server (src/mcp, src/routes/mcp)
 
+> **Update:** the Go toolchain was later raised (Docker/CI Go 1.26, `go 1.25.0` in go.mod) and the SDK
+> upgraded to **v1.9.0**. The v1.2.0 / Go 1.24 constraints below describe the original design.
+
 SDK: `github.com/modelcontextprotocol/go-sdk` **v1.2.0** (v1.4+ requires Go 1.25; the repo's
 Dockerfile pins golang:1.24, so v1.2.0 is the newest that builds there). It ships the
 streamable-HTTP transport and `auth.RequireBearerToken` / protected-resource-metadata helpers.
