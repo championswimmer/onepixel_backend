@@ -101,8 +101,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
                     },
+                    "402": {
+                        "description": "Account is read-only or trial link limit reached",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
                     "422": {
                         "description": "long_url is required to create url",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "Tier link rate limit reached",
                         "schema": {
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
@@ -195,6 +207,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
                     },
+                    "402": {
+                        "description": "Account is read-only, tier lacks groups, or group limit reached",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
                     "403": {
                         "description": "creator_id does not match the authenticated user",
                         "schema": {
@@ -266,6 +284,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
                     },
+                    "402": {
+                        "description": "Account is read-only, tier lacks groups, or trial link limit reached",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
                     "403": {
                         "description": "URL group does not belong to the user",
                         "schema": {
@@ -280,6 +304,12 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "invalid group",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "Tier link rate limit reached",
                         "schema": {
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
@@ -344,6 +374,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
                     },
+                    "402": {
+                        "description": "Account is read-only, tier lacks groups, or trial link limit reached",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
                     "403": {
                         "description": "URL group does not belong to the user",
                         "schema": {
@@ -364,6 +400,12 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "invalid shortcode",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "Tier link rate limit reached",
                         "schema": {
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
@@ -502,6 +544,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
                     },
+                    "402": {
+                        "description": "Account is read-only or trial link limit reached",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
                     "403": {
                         "description": "Shortcode is not allowed",
                         "schema": {
@@ -516,6 +564,12 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "long_url is required to create url",
+                        "schema": {
+                            "$ref": "#/definitions/dtos.ErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "Tier link rate limit reached",
                         "schema": {
                             "$ref": "#/definitions/dtos.ErrorResponse"
                         }
@@ -688,7 +742,7 @@ const docTemplate = `{
                         "APIKeyAuth": []
                     }
                 ],
-                "description": "Set the account tier (free, trial, pro) of a user. Admin only.",
+                "description": "Set the account tier (free, trial, pro, max) of a user. Admin only.",
                 "consumes": [
                     "application/json"
                 ],
@@ -865,13 +919,36 @@ const docTemplate = `{
         "dtos.UserResponse": {
             "type": "object",
             "properties": {
+                "can_create_urls": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "can_use_groups": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "cancel_at_period_end": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "current_period_end": {
+                    "type": "string"
+                },
                 "email": {
                     "type": "string",
                     "example": "user@test.com"
                 },
+                "has_payment_method": {
+                    "type": "boolean",
+                    "example": false
+                },
                 "id": {
                     "type": "integer",
                     "example": 1
+                },
+                "subscription_status": {
+                    "type": "string",
+                    "example": "none"
                 },
                 "tier": {
                     "type": "string",
@@ -880,6 +957,9 @@ const docTemplate = `{
                 "token": {
                     "type": "string",
                     "example": "\u003cJWT_TOKEN\u003e"
+                },
+                "trial_ends_at": {
+                    "type": "string"
                 }
             }
         }

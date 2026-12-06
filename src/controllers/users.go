@@ -10,6 +10,7 @@ import (
 	"onepixel_backend/src/security"
 	"onepixel_backend/src/utils/applogger"
 	"sync"
+	"time"
 )
 
 type AuthError struct {
@@ -73,9 +74,12 @@ func CreateUsersController() *UsersController {
 // Create new user
 func (c *UsersController) Create(email string, password string) (user *models.User, token string, err error) {
 	user = &models.User{
-		Email:    email,
-		Password: security.HashPassword(password),
-		Tier:     models.TierFree,
+		Email:              email,
+		Password:           security.HashPassword(password),
+		Tier:               models.TierFree,
+		SubscriptionStatus: models.SubscriptionStatusNone,
+		HasPaymentMethod:   false,
+		BillingRiskFlag:    models.BillingRiskNone,
 	}
 	res := c.db.Create(user)
 	if res.Error != nil {
@@ -126,13 +130,81 @@ func (c *UsersController) Update(userID uint64, password string) (user *models.U
 	return
 }
 
-// UpdateTier sets the account tier of a user
+// SubscriptionStateUpdate represents billing/subscription fields updated by Stripe sync or admin tools.
+type SubscriptionStateUpdate struct {
+	Tier                 models.AccountTier
+	StripeCustomerID     *string
+	StripeSubscriptionID *string
+	SubscriptionStatus   models.SubscriptionStatus
+	HasPaymentMethod     bool
+	TrialEndsAt          *time.Time
+	CurrentPeriodEnd     *time.Time
+	CancelAtPeriodEnd    bool
+	BillingRiskFlag      string
+}
+
+// UpdateTier sets the account tier of a user.
+// When no Stripe subscription is attached, admin promotions mark SubscriptionStatus as comped
+// while downgrades to free revert to none with no payment method.
 func (c *UsersController) UpdateTier(userID uint64, tier models.AccountTier) (*models.User, error) {
 	user := &models.User{}
 	if err := c.db.First(user, userID).Error; err != nil {
 		return nil, err
 	}
-	if err := c.db.Model(user).Update("tier", tier).Error; err != nil {
+
+	updates := map[string]interface{}{
+		"tier": tier,
+	}
+	user.Tier = tier
+
+	if user.StripeSubscriptionID == nil {
+		if tier == models.TierFree {
+			user.SubscriptionStatus = models.SubscriptionStatusNone
+			user.HasPaymentMethod = false
+		} else {
+			user.SubscriptionStatus = models.SubscriptionStatusComped
+		}
+		updates["subscription_status"] = user.SubscriptionStatus
+		updates["has_payment_method"] = user.HasPaymentMethod
+	}
+
+	if err := c.db.Model(user).Updates(updates).Error; err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+// UpdateSubscriptionState persists Stripe subscription, card-on-file, and trial/period metadata for a user.
+func (c *UsersController) UpdateSubscriptionState(userID uint64, state SubscriptionStateUpdate) (*models.User, error) {
+	user := &models.User{}
+	if err := c.db.First(user, userID).Error; err != nil {
+		return nil, err
+	}
+
+	riskFlag := state.BillingRiskFlag
+	if riskFlag == "" {
+		riskFlag = user.BillingRiskFlag
+	}
+	if riskFlag == "" {
+		riskFlag = models.BillingRiskNone
+	}
+
+	updates := map[string]interface{}{
+		"tier":                   state.Tier,
+		"stripe_customer_id":     state.StripeCustomerID,
+		"stripe_subscription_id": state.StripeSubscriptionID,
+		"subscription_status":    state.SubscriptionStatus,
+		"has_payment_method":     state.HasPaymentMethod,
+		"trial_ends_at":          state.TrialEndsAt,
+		"current_period_end":     state.CurrentPeriodEnd,
+		"cancel_at_period_end":   state.CancelAtPeriodEnd,
+		"billing_risk_flag":      riskFlag,
+	}
+	if err := c.db.Model(user).Updates(updates).Error; err != nil {
+		return nil, err
+	}
+
+	if err := c.db.First(user, userID).Error; err != nil {
 		return nil, err
 	}
 	return user, nil

@@ -26,6 +26,7 @@ type StripePlanConfig struct {
 // StripePaymentsConfig holds non-secret Stripe billing settings and tier catalog entries.
 type StripePaymentsConfig struct {
 	ManagedPaymentsEnabled bool
+	TrialPeriodDays        int64
 	DefaultTaxCode         string
 	DefaultTaxBehavior     string
 	ProYearly              StripePlanConfig
@@ -89,6 +90,7 @@ func init() {
 
 	StripePayments = StripePaymentsConfig{
 		ManagedPaymentsEnabled: managedPayments,
+		TrialPeriodDays:        30,
 		DefaultTaxCode:         "txcd_10103000",
 		DefaultTaxBehavior:     "exclusive",
 		ProYearly:              proYearly,

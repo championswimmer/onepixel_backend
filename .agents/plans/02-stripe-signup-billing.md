@@ -6,13 +6,13 @@ steps:
   - step: "Remove LemonSqueezy and Razorpay from static landing page and update signup CTAs"
     done: false
   - step: "Extend User model, add webhook idempotency table, and prepare Postgres migration"
-    done: false
+    done: true
   - step: "Add Stripe Go SDK (v87) billing service, config vars, and Go toolchain alignment"
     done: false
   - step: "Implement public signup, /users/me, Checkout Session, Customer Portal, and Webhook APIs"
     done: false
-  - step: "Enforce paid-subscription gating on URL creation while preserving reads and redirects"
-    done: false
+  - step: "Enforce paid-subscription gating & tier limits on URL/group creation while preserving reads and redirects"
+    done: true
   - step: "Build Dashboard signup, paywall/billing, checkout success polling, and Account billing UI"
     done: false
   - step: "Add unit & E2E tests (mocked Stripe client + signed webhook payloads), regenerate Swagger, and run go-live checklist"
@@ -70,7 +70,7 @@ Finalized Stripe Implementation Planner guide (`iguide_61VssVn3EYVJD94bN41FBrDKK
 
 - **Integration path**: **Stripe-hosted Checkout with Managed Payments** (`mode: "subscription"`, `ui_mode: "hosted_page"`, `managed_payments: { enabled: true }`, `integration_shape`: `integration_identifier: "hosted_web_0001"` / custom identifier with 8-letter random suffix on API `2026-03-25.dahlia+`).
 - **Pricing model**: **Flat-rate recurring subscription** across two separate tier Products (`onepixel Pro` at `$10/year` USD and `onepixel Max` at `$40/year` USD).
-- **Billing model**: **Pay Up Front** (charge at signup; provision active access via webhooks).
+- **Billing model**: **1-Month Free Trial (`30` days) with Card on File** (`subscription_data: { trial_period_days: 30 }`, `payment_method_collection: "always"`), auto-converting to paid (`pro` or `max`) at trial end via webhooks. Older or canceled accounts without a card on file remain `free` (read-only).
 - **Lifecycle management**: **Stripe Customer Portal** + Link order management (`app.link.com`) (upgrades/downgrades, payment method updates, invoices, cancel at period end).
 - **Revenue recovery**: **Smart Retries + Automated Failed Payment Emails + Automatic Card Updates** (configured in Stripe Dashboard, zero custom retry loops).
 - **Global conversion**: **Dynamic Payment Methods** (never pass `payment_method_types`), **Link**, and **Adaptive Pricing** (enabled automatically with Managed Payments).
@@ -119,25 +119,33 @@ sequenceDiagram
     Dash->>User: Redirect to #/ Dashboard (URL creation unlocked)
 ```
 
-### Access Gating Rules ("Pay to Get to Work")
+### Access Gating Rules & Tier Quotas ("Pay / Card on File to Get to Work")
 
 - **Account tiers (`models.AccountTier`)**: `free` (default), `trial`, `pro` (`$10/year`), `max` (`$40/year`).
+
+| Tier | Payment / Card State | Link Creation Limit | Group Creation Limit | Group Name Min Length |
+| --- | --- | --- | --- | --- |
+| `free` | No card on file / older / canceled accounts | Read-only (blocked, `402`) | Read-only (blocked, `402`) | — |
+| `trial` | 1-month (`30`-day) trial with card on file | **10 total links max** (`402`) | No group creation (`402`) | — |
+| `pro` | `$10/year` USD | **20 links per 24h** (`429`) | **1 group max** (`402`) | **>= 5 chars** (`422`) |
+| `max` | `$40/year` USD | No daily/total cap; **safety limit 10 links/min** ("contact support to change", `429`) | **10 groups max** (`402`) | **>= 3 chars** (no 1- or 2-char groups, `422`) |
+
 - **Single source of truth** on `models.User` (always read fresh from DB, never cached inside JWT):
-  - `User.CanCreateUrls() bool`: returns `true` when `Tier == TierPro || Tier == TierMax || Tier == TierTrial` (and `BillingRiskFlag != "suspended"`).
-    - Newly signed-up unpaid users start at `Tier = TierFree`, `SubscriptionStatus = "none"` -> **`CanCreateUrls() == false`**.
-    - Admin-provisioned / contributor / grandfathered legacy users with `Tier = TierPro` (`SubscriptionStatus = "comped"`) continue working seamlessly without a Stripe subscription.
-  - `User.CanUseGroups() bool`: delegates to `Tier.CanUseGroups()` (`Tier == TierPro || Tier == TierMax`) and `BillingRiskFlag != "suspended"`.
-  - *(Note: Confirm any `max`-exclusive entitlements—such as higher URL/group quotas, analytics retention, or custom limits—before Step 6 implementation.)*
-- **Gated write endpoints** (return `402 Payment Required` — or `403 Forbidden` if keeping uniform tier error codes; see Open Decisions — with standard `dtos.CreateErrorResponse`):
+  - `User.HasActiveBillingAccess() bool`: returns `false` if `Tier == TierFree` or `BillingRiskFlag == "suspended"`. Admin-comped accounts (`SubscriptionStatus == "comped"`) return `true`. Otherwise requires `HasPaymentMethod == true` AND `SubscriptionStatus` in `{trialing, active, past_due}` (and `TrialEndsAt` not expired when `trialing`).
+  - `User.CanCreateUrls() bool`: returns `u.HasActiveBillingAccess() && u.Tier.Limits().CanCreateUrls`.
+    - Newly signed-up unpaid users and **older accounts without a card on file** default to `Tier = TierFree`, `SubscriptionStatus = "none"`, `HasPaymentMethod = false` -> **`CanCreateUrls() == false`** (read-only).
+    - Admin-provisioned / contributor accounts promoted via `PATCH /api/v1/users/:userid/tier` (with no Stripe subscription attached) receive `SubscriptionStatus = "comped"` and are subject to that tier's link/group quotas.
+  - `User.CanUseGroups() bool`: returns `u.HasActiveBillingAccess() && u.Tier.CanUseGroups()` (`TierPro` and `TierMax`).
+- **Gated write endpoints** (implemented in `UrlsController`):
   - `POST /api/v1/urls`
   - `PUT /api/v1/urls/:shortcode`
   - `POST /api/v1/urls/groups`
   - `POST /api/v1/urls/groups/:group/shorten`
   - `POST /api/v1/urls/groups/:group/shorten/:shortcode`
-- **Never gated (always allowed)**:
-  - Public redirects (`GET /{shortcode}`, `GET /{group}/{shortcode}`, `GET /`) — existing short links keep resolving even if a user cancels.
+- **Never gated (always allowed — including for older / read-only accounts)**:
+  - Public redirects (`GET /{shortcode}`, `GET /{group}/{shortcode}`, `GET /`) — existing short links keep resolving even if a user cancels or has no card on file.
   - Public URL info (`GET /api/v1/urls/:shortcode`, `GET /api/v1/urls/groups/:group/:shortcode`).
-  - Authenticated reads & account/billing management (`GET /api/v1/users/me`, `PATCH /api/v1/users/:userid`, `GET /api/v1/urls`, `GET /api/v1/urls/groups`, `GET /api/v1/stats`, `POST /api/v1/billing/checkout-session`, `POST /api/v1/billing/portal-session`).
+  - Authenticated reads & account/billing management (`GET /api/v1/users/me`, `GET /api/v1/users/:userid`, `PATCH /api/v1/users/:userid`, `GET /api/v1/urls`, `GET /api/v1/urls/groups`, `GET /api/v1/stats`, `POST /api/v1/billing/checkout-session`, `POST /api/v1/billing/portal-session`).
 
 ---
 
@@ -192,31 +200,19 @@ sequenceDiagram
 
 ### 3. Data Model & Database Migrations
 
-- **`src/db/models/user.go`**:
-  - Extend `models.AccountTier` with `TierMax AccountTier = "max"` (alongside `TierFree`, `TierTrial`, `TierPro`), update `IsValid()` and `CanUseGroups()` (`TierPro` and `TierMax`), and update `ValidateUpdateUserTierRequest` in `src/server/validators/dto_user_validators.go` to accept `free, trial, pro, max`.
-  - Extend `models.User` with billing columns:
-    - `StripeCustomerID *string` (`gorm:"type:varchar(64)"`) — unique partial index when non-null.
-    - `StripeSubscriptionID *string` (`gorm:"type:varchar(64)"`) — unique partial index when non-null.
-    - `SubscriptionStatus string` (`gorm:"type:varchar(32);not null;default:none"`) — values: `none`, `incomplete`, `trialing`, `active`, `past_due`, `canceled`, `unpaid`, `paused`, `comped`.
-    - `CurrentPeriodEnd *time.Time`
-    - `CancelAtPeriodEnd bool` (`gorm:"not null;default:false"`)
-    - `BillingRiskFlag string` (`gorm:"type:varchar(32);not null;default:none"`) — values: `none`, `disputed`, `fraud_warning`, `suspended`.
-  - Add helper methods on `AccountTier` / `User`:
-    - `User.CanCreateUrls() bool` (`TierPro`, `TierMax`, `TierTrial`, when not suspended)
-    - `User.CanUseGroups() bool` (`TierPro`, `TierMax`, when not suspended)
-- **`src/db/models/stripe_webhook_event.go`** (new):
-  - Idempotency & audit log table `stripe_webhook_events`:
-    - `ID uint64` (`gorm:"primaryKey;autoIncrement"`)
-    - `EventID string` (`gorm:"type:varchar(128);uniqueIndex;not null"`) — Stripe `evt_...` ID
-    - `EventType string` (`gorm:"type:varchar(128);not null"`)
-    - `ProcessedAt time.Time` (`gorm:"not null"`)
-- **`src/db/init.go`**:
-  - `AutoMigrate(&models.StripeWebhookEvent{})` in `GetAppDB()`.
-  - Add unique indexes for `stripe_customer_id` and `stripe_subscription_id` in `ensureAppIndexes` (using partial `WHERE ... IS NOT NULL` on Postgres, standard nullable unique index on SQLite where NULLs are distinct).
-- **`maintenance/stripe_billing_prod.postgres.sql`** (new):
-  - Production migration script to run **before** enabling URL-creation gating:
-    1. Add new columns/indexes if not yet auto-migrated.
-    2. Backfill existing pre-Stripe active users (`id != 0`) to `tier = 'pro'`, `subscription_status = 'comped'` (or filter by an explicit active-subscriber list) so current paying LemonSqueezy/Razorpay users are not locked out at cutover.
+- **`src/db/models/user.go`** *(implemented)*:
+  - Extended `models.AccountTier` with `TierMax AccountTier = "max"` and `TierLimits` (`Limits()` helper encoding trial/pro/max link and group quotas + min group lengths).
+  - Added `SubscriptionStatus` (`none`, `incomplete`, `trialing`, `active`, `past_due`, `canceled`, `unpaid`, `paused`, `comped`) and `BillingRiskFlag` (`none`, `disputed`, `fraud_warning`, `suspended`).
+  - Extended `models.User` with billing columns (`StripeCustomerID`, `StripeSubscriptionID`, `SubscriptionStatus`, `HasPaymentMethod`, `TrialEndsAt`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`, `BillingRiskFlag`) — all with safe defaults so existing rows migrate cleanly via GORM `AutoMigrate` as read-only (`free` / `none` / `has_payment_method = false`).
+  - Implemented `User.HasActiveBillingAccess()`, `User.CanCreateUrls()`, and `User.CanUseGroups()`.
+- **`src/db/models/stripe_webhook_event.go`** *(implemented)*:
+  - Idempotency & audit log table `stripe_webhook_events` (`ID`, unique `EventID`, `EventType`, `ProcessedAt`).
+- **`src/db/init.go`** *(implemented)*:
+  - Added `AutoMigrate(&models.StripeWebhookEvent{})` in `GetAppDB()`.
+  - Added `idx_users_stripe_customer_id`, `idx_users_stripe_subscription_id` (partial unique indexes `WHERE ... IS NOT NULL`), `idx_urls_creator_created_at`, and `idx_url_groups_creator_id` in `ensureAppIndexes`.
+- **Legacy / older account migration behavior**:
+  - By default on deploy, GORM `AutoMigrate` leaves older accounts without a card on file at `tier = 'free'`, `subscription_status = 'none'`, `has_payment_method = false` (**read-only**: they can read their info/URLs/stats and existing links still redirect, but cannot create/edit URLs or groups until they add a card via Stripe Checkout).
+  - If any specific contributor or grandfathered paying accounts should stay active without a Stripe subscription, promote them individually via `PATCH /api/v1/users/:userid/tier` (which sets `subscription_status = 'comped'`).
 
 ### 4. Configuration (`src/config/`)
 
@@ -253,6 +249,8 @@ Follow the repository layering convention: `route handler -> parsers -> validato
   - `Mode: "subscription"`
   - `UIMode: "hosted_page"`
   - `ManagedPayments: { Enabled: config.StripeManagedPayments }` (requires API version `2025-03-31.basil` or later; `stripe-go/v87` defaults to `2026-11-18.endive`)
+  - `PaymentMethodCollection: "always"` (requires card on file for the 1-month trial)
+  - `SubscriptionData: { TrialPeriodDays: config.StripePayments.TrialPeriodDays }` (`30` days; configurable per plan/promotion)
   - `IntegrationIdentifier`: set per planner `integration_shape` (`hosted_web_0001` or `onepixel_signup_<8random>` per API `2026-03-25.dahlia+`)
   - **Omit `PaymentMethodTypes` completely** (dynamic payment methods)
   - `Customer: user.StripeCustomerID`, `ClientReferenceID: strconv.FormatUint(user.ID, 10)`
@@ -273,14 +271,16 @@ Follow the repository layering convention: `route handler -> parsers -> validato
 | `POST` | `/api/v1/users` | X-API-Key (existing) | Keep admin provisioning endpoint unchanged for manual/contributor accounts. |
 | `PATCH` | `/api/v1/users/:userid/tier` | X-API-Key (existing) | Keep admin tier override; optionally allow setting `comped` status when admin promotes a user to `pro`. |
 
-Extend `dtos.UserResponse` (backward-compatible additive fields):
-- `tier` (existing)
+Extend `dtos.UserResponse` *(implemented in `src/dtos/user_dtos.go`)*:
+- `tier` (`free`, `trial`, `pro`, `max`)
 - `subscription_status`
+- `has_payment_method` (`bool`)
+- `trial_ends_at` (`*time.Time`, `omitempty`)
 - `current_period_end` (`*time.Time`, `omitempty`)
 - `cancel_at_period_end` (`bool`)
 - `can_create_urls` (`bool`)
 - `can_use_groups` (`bool`)
-- `has_billing_account` (`bool`)
+- *(Later in Step 5)* `has_billing_account` (`bool`)
 
 #### Billing & Webhook Endpoints (`src/routes/api/billing.go`, `src/controllers/billing.go`)
 | Method | Path | Auth | Behavior |
@@ -295,11 +295,11 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 
 | Event | Resolution Path | State Transition / Action |
 | --- | --- | --- |
-| `checkout.session.completed` | `session.Customer.ID` (fallback `session.ClientReferenceID`) | Only fulfill when `session.Mode == "subscription"` and `session.PaymentStatus != "unpaid"`. Persist `StripeCustomerID` & `StripeSubscriptionID`; fetch fresh Subscription from Stripe and map its Price/Product ID (`STRIPE_PRICE_ID_PRO_YEARLY` -> `TierPro`, `STRIPE_PRICE_ID_MAX_YEARLY` -> `TierMax`) to sync `Tier`, `SubscriptionStatus`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`. |
-| `checkout.session.async_payment_succeeded` | `session.Customer.ID` / `session.Subscription.ID` | Fulfill delayed-notification payment methods (e.g., bank debits): fetch Subscription, resolve `TierPro` vs `TierMax` from Price/Product ID, and activate. |
-| `checkout.session.async_payment_failed` | `session.Customer.ID` | Keep `TierFree`, set `SubscriptionStatus = "incomplete"`, log + emit PostHog event. |
-| `customer.subscription.created` / `customer.subscription.updated` | `subscription.Customer.ID` / `subscription.ID` | Sync `StripeSubscriptionID`, `SubscriptionStatus`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`. Resolve subscribed tier from `subscription.Items.Data[0].Price.ID` (`TierPro` vs `TierMax`, supporting portal upgrades/downgrades). Map status: `active` -> resolved paid tier (`pro`/`max`); `trialing` -> `TierTrial` (or resolved tier if trial includes groups); `past_due` -> keep paid tier during Smart Retries grace period (or revoke per policy); `canceled`/`unpaid`/`incomplete_expired`/`paused` -> `TierFree`. |
-| `customer.subscription.deleted` | `subscription.Customer.ID` / `subscription.ID` | Set `Tier = TierFree`, `SubscriptionStatus = "canceled"`, `CancelAtPeriodEnd = false`. Existing redirects remain active. |
+| `checkout.session.completed` | `session.Customer.ID` (fallback `session.ClientReferenceID`) | Only fulfill when `session.Mode == "subscription"` and `session.PaymentStatus != "unpaid"`. Persist `StripeCustomerID` & `StripeSubscriptionID`; fetch fresh Subscription from Stripe and map its Price/Product ID (`STRIPE_PRICE_ID_PRO_YEARLY` -> `TierPro`, `STRIPE_PRICE_ID_MAX_YEARLY` -> `TierMax`) and `HasPaymentMethod = (sub.DefaultPaymentMethod != nil)` to sync `Tier`, `SubscriptionStatus`, `TrialEndsAt`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`. |
+| `checkout.session.async_payment_succeeded` | `session.Customer.ID` / `session.Subscription.ID` | Fulfill delayed-notification payment methods (e.g., bank debits): fetch Subscription, resolve `TierPro` vs `TierMax` from Price/Product ID, set `HasPaymentMethod = true`, and activate. |
+| `checkout.session.async_payment_failed` | `session.Customer.ID` | Keep `TierFree`, set `SubscriptionStatus = "incomplete"`, `HasPaymentMethod = false`, log + emit PostHog event. |
+| `customer.subscription.created` / `customer.subscription.updated` | `subscription.Customer.ID` / `subscription.ID` | Sync `StripeSubscriptionID`, `SubscriptionStatus`, `HasPaymentMethod`, `TrialEndsAt`, `CurrentPeriodEnd`, `CancelAtPeriodEnd`. Resolve target paid tier from `subscription.Items.Data[0].Price.ID` (`TierPro` vs `TierMax`, supporting portal upgrades/downgrades). Map status: `trialing` -> **`TierTrial`** (10 total links, no groups, requires `HasPaymentMethod = true`); `active` -> resolved paid tier (`pro`/`max`); `past_due` -> keep paid tier during Smart Retries grace period (or revoke per policy); `canceled`/`unpaid`/`incomplete_expired`/`paused` -> `TierFree` & `HasPaymentMethod = false`. |
+| `customer.subscription.deleted` | `subscription.Customer.ID` / `subscription.ID` | Set `Tier = TierFree`, `SubscriptionStatus = "canceled"`, `HasPaymentMethod = false`, `CancelAtPeriodEnd = false`. Account becomes read-only while existing redirects remain active. |
 | `invoice.paid` | `invoice.Customer.ID` / `invoice.Parent.SubscriptionDetails.Subscription` | Confirm renewal succeeded; fetch/resolve Subscription tier (`pro`/`max`), set `SubscriptionStatus = "active"`, update `CurrentPeriodEnd`. |
 | `invoice.payment_failed` | `invoice.Customer.ID` / subscription | Set `SubscriptionStatus = "past_due"`, log + emit PostHog event. Stripe Smart Retries + automated emails handle recovery; Dashboard shows warning banner with Customer Portal link. |
 | `charge.dispute.created` | `dispute.Charge` -> Charge -> Invoice -> Subscription -> User | Set `BillingRiskFlag = "disputed"` (and optionally suspend creation rights), log high-severity alert + PostHog event for immediate operator review/evidence response. |
@@ -307,11 +307,19 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 | `radar.early_fraud_warning.created` | `efw.Charge` -> Charge -> Invoice -> Subscription -> User | Set `BillingRiskFlag = "fraud_warning"`, alert operator immediately so fraudulent charge can be refunded before escalating to a dispute. |
 | `customer.updated` (optional) | `customer.ID` -> User | Log billing metadata change only; **do not** automatically overwrite `User.Email` (prevents unauthorized login-email changes). |
 
-#### URL Creation Gating (`src/controllers/urls.go`)
-- Add `ensureCanCreateUrls(userID uint64) error` reading `tier` and `billing_risk_flag` from DB; return `SubscriptionRequiredError` (`402` or `403`, `"An active subscription is required to create URLs"`).
-- Call `ensureCanCreateUrls(userId)` in `CreateRandomShortUrlInGroup` and `CreateSpecificShortUrlInGroup` (which covers both default group `0` and named groups).
-- Keep `ensureProTier` / `CanUseGroups()` for URL group creation and grouped URLs.
-- Update `createRandomUrl` in `src/routes/api/urls.go` to use `sendUrlControllerError(ctx, createErr)` (currently line 150 hardcodes `500`, which would mask `UrlError`!).
+#### URL Creation & Tier Limit Gating (`src/controllers/urls.go`) *(implemented)*
+- `ensureCanCreateUrl(userID uint64)` enforces:
+  - `user.CanCreateUrls()` -> otherwise `402` `AccountReadOnlyError` (blocks `free`, unpaid, no-card-on-file, expired-trial, and `suspended` accounts).
+  - `trial` -> `402` `TrialLinkLimitError` after 10 total URLs (`Unscoped` count).
+  - `pro` -> `429` `ProDailyLinkLimitError` after 20 URLs in rolling 24h window.
+  - `max` -> `429` `MaxMinuteLinkLimitError` after 10 URLs in rolling 1m safety window ("contact support to change").
+- `ensureCanCreateGroup(groupName, userID)` enforces:
+  - `user.HasActiveBillingAccess()` -> otherwise `402` `AccountReadOnlyError`.
+  - `limits.MaxGroups > 0` -> otherwise `402` `UrlGroupTierError` (`trial` cannot create groups).
+  - `len(groupName) >= limits.MinGroupNameLength` -> otherwise `422` (`pro`: >= 5 chars; `max`: >= 3 chars).
+  - Existing user group count < `limits.MaxGroups` -> otherwise `402` `UrlGroupLimitError` (`pro`: 1 group; `max`: 10 groups).
+- `ensureUrlGroupOwnership(urlGroupID, userID)` verifies `HasActiveBillingAccess()`, `CanUseGroups()`, and group ownership before creating grouped URLs.
+- Fixed `createRandomUrl` in `src/routes/api/urls.go` to use `sendUrlControllerError(ctx, createErr)`.
 
 ### 6. Dashboard Frontend (`dashboard/`)
 
@@ -340,7 +348,7 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 - **E2E tests**:
   - Update `tests/test_utils.go`: `TestUtil_CreateUser` (or a new `TestUtil_CreatePaidUser`) sets `pro` tier for existing URL-creation E2E tests while keeping dedicated tests for unpaid `free` users.
   - `tests/e2e/billing_test.go` (new): Full flow using injected fake `StripeService` and cryptographically signed test webhook payloads (`Stripe-Signature` header):
-    - Public signup -> `tier: "free"` -> `POST /api/v1/urls` blocked (`402`/`403`)
+    - Public signup -> `tier: "free"` -> `POST /api/v1/urls` blocked (`402`)
     - Create checkout session -> returns redirect URL
     - Deliver signed `checkout.session.completed` webhook -> `GET /api/v1/users/me` returns `tier: "pro"`, `POST /api/v1/urls` and `POST /api/v1/urls/groups` now return `201`
     - Deliver invalid webhook signature -> `400`
@@ -375,14 +383,18 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 - **Pricing, Currency & Intervals**: `onepixel Pro` at **$10/year USD** (`prod_Vl1FIRZnKJUJUe` / `price_1UjVCyFBrDKKi4z4NU9hhPEn`) and `onepixel Max` at **$40/year USD** (`prod_Vl1FfiaZCn48q3` / `price_1UjVCzFBrDKKi4z438MYNY7Z`).
 - **Merchant-of-Record Model**: **Stripe Managed Payments** (3.5% add-on fee; `managed_payments: { enabled: true }` on Checkout Sessions).
 - **Product Tax Code & Tax Behavior**: `txcd_10103000` (*Software as a Service (SaaS) - personal use*) and `tax_behavior: exclusive` (tax added on top of $10 / $40).
+- **Trial Model**: **1-month (`30`-day) free trial with card on file** (`subscription_data: { trial_period_days: 30 }`, `payment_method_collection: "always"`).
+- **Tier Entitlements & Quotas**:
+  - `free` (no card on file / older / canceled): read-only (0 links/groups created; reads & redirects work).
+  - `trial`: 10 total links max, 0 groups.
+  - `pro`: 20 links/day, 1 group max (>= 5 chars).
+  - `max`: unlimited daily/total links (safety limit 10 links/min; contact support to change), 10 groups max (>= 3 chars).
+- **Older Accounts Without Card on File**: Migrate to `free` / `none` / `has_payment_method = false` as read-only (can read info/URLs/stats; existing redirects stay active; cannot create/edit until subscribing with a card). Admin can still grant `comped` status to specific contributors via `PATCH /users/:userid/tier`.
+- **Gating Status Codes**: `402 Payment Required` for read-only / no-card, trial group block, trial 10-link cap, and group count quota limits; `403 Forbidden` for ownership / authorization checks; `422` for group name min length; `429 Too Many Requests` for rolling time-window rate limits (`pro` 20/day, `max` 10/min).
 
 ### Remaining Open Decisions
-1. **Pro vs. Max Feature Entitlements**: What specific capabilities or quotas distinguish `max` ($40/yr) from `pro` ($10/yr) in code (e.g., number of URL groups, max short links, custom/short code length, analytics retention, or API rate limits)?
-2. **Strict Pay-Up-Front vs. Free Trial**: Strict pay-up-front at signup (default in this plan) vs. an N-day trial with card collected up front (`subscription_data.trial_period_days`)?
-3. **`past_due` Grace Period**: Keep URL creation working during Stripe Smart Retries with a warning banner (recommended), vs. blocking creation immediately on the first failed renewal?
-4. **Gating HTTP Status Code**: Return `402 Payment Required` for unpaid users attempting URL creation (clear semantics for dashboard/API clients) vs. `403 Forbidden` (consistent with existing `UrlGroupTierError`)?
-5. **Existing LemonSqueezy / Razorpay Users**: Backfill existing production DB users to `tier = 'pro', subscription_status = 'comped'` during rollout and notify them to switch to Stripe at renewal?
-6. **Email Verification**: Is password signup + Stripe Checkout email receipt sufficient for v1, or do you want an email-verification token step before Checkout?
+1. **`past_due` Grace Period**: Keep URL creation working during Stripe Smart Retries with a warning banner (currently enabled in `User.HasActiveBillingAccess()`), vs. blocking creation immediately on the first failed renewal?
+2. **Email Verification**: Is password signup + Stripe Checkout email receipt sufficient for v1, or do you want an email-verification token step before Checkout?
 
 ---
 
@@ -419,28 +431,28 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 - [ ] Clean up `public_html/style.css` (remove `.btn-lemonsqueezy`, `.btn-razorpay`, and unused color vars)
 - [ ] Delete `public_html/lemon.avif` and `public_html/razorpay.png`
 
-### Step 3: Database models & migration prep
-- [ ] Extend `src/db/models/user.go` with Stripe billing columns and `CanCreateUrls()` / `CanUseGroups()` helpers
-- [ ] Create `src/db/models/stripe_webhook_event.go` for webhook idempotency
-- [ ] Update `src/db/init.go` to migrate `StripeWebhookEvent` and add nullable unique indexes on `stripe_customer_id` and `stripe_subscription_id`
-- [ ] Write `maintenance/stripe_billing_prod.postgres.sql` to backfill existing paid users safely
+### Step 3: Database models & migration prep *(completed)*
+- [x] Extend `src/db/models/user.go` with `TierMax`, `TierLimits`, `SubscriptionStatus`, `BillingRiskFlag`, Stripe billing columns, and `HasActiveBillingAccess()` / `CanCreateUrls()` / `CanUseGroups()` helpers
+- [x] Create `src/db/models/stripe_webhook_event.go` for webhook idempotency
+- [x] Update `src/db/init.go` to migrate `StripeWebhookEvent` and add nullable unique indexes on `stripe_customer_id`/`stripe_subscription_id` plus `urls (creator_id, created_at)` and `url_groups (creator_id)` indexes
+- [x] Wire `UsersController.UpdateTier` (`comped` vs `none`) and `UpdateSubscriptionState`, plus `UserResponse` billing/entitlement fields and `free, trial, pro, max` validator
 
 ### Step 4: Stripe SDK, config & toolchain alignment
-- [x] Stage non-secret Stripe catalog config (`StripePayments`, `StripePlanConfig`, `TierForPriceID`) in `src/config/payments.go`
+- [x] Stage non-secret Stripe catalog config (`StripePayments`, `StripePlanConfig`, `TierForPriceID`, `TrialPeriodDays: 30`) in `src/config/payments.go`
 - [ ] Add `github.com/stripe/stripe-go/v87` (`v87.2.0`) to `go.mod` (bump Go version in `go.mod`, `Dockerfile`, `Dockerfile.arm64`, `.github/workflows/build_test_release.yaml` if required)
 - [ ] Add remaining Stripe & `DASHBOARD_URL` config vars in `src/config/vars.go` and non-secret defaults/sandbox overrides in `onepixel.*.env`
 - [ ] Implement `src/services/billing/stripe_client.go` (`StripeService` interface + `stripe.NewClient` implementation, dynamic payment methods, `integration_identifier`)
 
 ### Step 5: Backend user, billing & webhook endpoints
 - [ ] Add `POST /api/v1/users/signup` (rate-limited), `GET /api/v1/users/me`, implement `GET /api/v1/users/:userid`, and add owner check to `PATCH /api/v1/users/:userid`
-- [ ] Extend `dtos.UserResponse` and add `src/dtos/billing_dtos.go` + validators
+- [ ] Add `src/dtos/billing_dtos.go` + validators
 - [ ] Implement `src/controllers/billing.go` and `src/routes/api/billing.go` (`/plans`, `/checkout-session`, `/portal-session`, `/webhook`)
 - [ ] Mount `/api/v1/billing` and add CSP headers in `src/server/server.go`
 
-### Step 6: Paid-subscription gating on URL creation
-- [ ] Add `ensureCanCreateUrls` check in `src/controllers/urls.go` for both ungrouped and grouped URL creation
-- [ ] Fix `createRandomUrl` error mapping in `src/routes/api/urls.go` to use `sendUrlControllerError`
-- [ ] Verify reads and all redirects remain ungated
+### Step 6: Paid-subscription gating & tier limits on URL/group creation *(completed)*
+- [x] Add `ensureCanCreateUrl`, `ensureCanCreateGroup`, and `HasActiveBillingAccess` checks in `src/controllers/urls.go` (read-only `free`, 10-link `trial`, 20/day + 1 >=5-char group `pro`, 10/min safety + 10 >=3-char groups `max`)
+- [x] Fix `createRandomUrl` error mapping in `src/routes/api/urls.go` to use `sendUrlControllerError`
+- [x] Verify reads and all redirects remain ungated (with unit & E2E tests)
 
 ### Step 7: Dashboard signup & billing UI
 - [ ] Update `dashboard/src/types/index.ts`, `dashboard/src/api/users.ts`, `dashboard/src/composables/useAuth.ts`, and add `dashboard/src/api/billing.ts`

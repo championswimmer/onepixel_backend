@@ -21,6 +21,7 @@ func TestUrlsRoute_CreateRandomUrl(t *testing.T) {
 	// ------ REGISTER USER ------
 
 	responseBody := tests.TestUtil_CreateUser(t, "user3689@test.com", "123456")
+	tests.TestUtil_SetUserTier(t, responseBody.ID, "pro")
 
 	// ------ CREATE URL ------
 	reqBody := []byte(`{"long_url": "https://google.com"}`)

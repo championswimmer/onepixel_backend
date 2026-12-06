@@ -76,6 +76,7 @@ func GetAppDB() *gorm.DB {
 		lo.Must0(appDb.AutoMigrate(&models.User{}))
 		lo.Must0(appDb.AutoMigrate(&models.UrlGroup{}))
 		lo.Must0(appDb.AutoMigrate(&models.Url{}))
+		lo.Must0(appDb.AutoMigrate(&models.StripeWebhookEvent{}))
 		lo.Must0(ensureAppIndexes(appDb))
 	})
 
@@ -104,6 +105,18 @@ func ensureAppIndexes(appDb *gorm.DB) error {
 	if !migrator.HasIndex(&models.Url{}, urlGroupScopedShortCodeIndexName) {
 		applogger.Info("App: creating urls scoped shortcode index")
 		if err := migrator.CreateIndex(&models.Url{}, urlGroupScopedShortCodeIndexName); err != nil {
+			return err
+		}
+	}
+
+	indexStatements := []string{
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer_id ON users (stripe_customer_id) WHERE stripe_customer_id IS NOT NULL`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_subscription_id ON users (stripe_subscription_id) WHERE stripe_subscription_id IS NOT NULL`,
+		`CREATE INDEX IF NOT EXISTS idx_urls_creator_created_at ON urls (creator_id, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_url_groups_creator_id ON url_groups (creator_id)`,
+	}
+	for _, stmt := range indexStatements {
+		if err := appDb.Exec(stmt).Error; err != nil {
 			return err
 		}
 	}

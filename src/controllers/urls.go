@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"errors"
+	"fmt"
 	"github.com/gofiber/fiber/v2"
 	"github.com/samber/lo"
 	"gorm.io/gorm"
@@ -12,6 +13,7 @@ import (
 	"onepixel_backend/src/utils"
 	"onepixel_backend/src/utils/applogger"
 	"sync"
+	"time"
 )
 
 // the current max length of the short url
@@ -68,9 +70,29 @@ var (
 		status:  fiber.StatusNotFound,
 		message: "URL group not found",
 	}
+	AccountReadOnlyError = &UrlError{
+		status:  fiber.StatusPaymentRequired,
+		message: "account is read-only; an active trial or paid subscription with a payment method on file is required",
+	}
 	UrlGroupTierError = &UrlError{
-		status:  fiber.ErrForbidden.Code,
-		message: "URL groups require a pro account",
+		status:  fiber.StatusPaymentRequired,
+		message: "URL groups require a pro or max account",
+	}
+	UrlGroupLimitError = &UrlError{
+		status:  fiber.StatusPaymentRequired,
+		message: "URL group limit reached for your account tier",
+	}
+	TrialLinkLimitError = &UrlError{
+		status:  fiber.StatusPaymentRequired,
+		message: "trial link creation limit reached (10 links max)",
+	}
+	ProDailyLinkLimitError = &UrlError{
+		status:  fiber.StatusTooManyRequests,
+		message: "daily link creation limit reached (20 links per day)",
+	}
+	MaxMinuteLinkLimitError = &UrlError{
+		status:  fiber.StatusTooManyRequests,
+		message: "link creation safety limit reached (10 links per minute); contact support to change",
 	}
 	RandomShortUrlExhaustedError = &UrlError{
 		status:  fiber.StatusInternalServerError,
@@ -118,6 +140,9 @@ func (c *UrlsController) CreateSpecificShortUrlInGroup(shortUrl string, longUrl 
 	if err := c.ensureUrlGroupOwnership(urlGroupID, userId); err != nil {
 		return nil, err
 	}
+	if err := c.ensureCanCreateUrl(userId); err != nil {
+		return nil, err
+	}
 
 	url = &models.Url{
 		ID:         lo.Must(utils.Radix64Decode(shortUrl)),
@@ -145,6 +170,9 @@ func (c *UrlsController) CreateRandomShortUrl(longUrl string, userId uint64) (ur
 
 func (c *UrlsController) CreateRandomShortUrlInGroup(longUrl string, userId uint64, urlGroupID uint64) (url *models.Url, err error) {
 	if err := c.ensureUrlGroupOwnership(urlGroupID, userId); err != nil {
+		return nil, err
+	}
+	if err := c.ensureCanCreateUrl(userId); err != nil {
 		return nil, err
 	}
 
@@ -191,7 +219,7 @@ func (c *UrlsController) GetUrlWithShortCodeInGroup(shortcode string, urlGroupID
 }
 
 func (c *UrlsController) CreateUrlGroup(groupName string, userId uint64) (urlGroup *models.UrlGroup, err error) {
-	if err := c.ensureProTier(userId); err != nil {
+	if err := c.ensureCanCreateGroup(groupName, userId); err != nil {
 		return nil, err
 	}
 
@@ -268,8 +296,15 @@ func (c *UrlsController) ensureUrlGroupOwnership(urlGroupID uint64, userID uint6
 	if urlGroupID == _defaultUrlGroupId {
 		return nil
 	}
-	if err := c.ensureProTier(userID); err != nil {
+	user, err := c.fetchUserForBilling(userID)
+	if err != nil {
 		return err
+	}
+	if !user.HasActiveBillingAccess() {
+		return AccountReadOnlyError
+	}
+	if !user.CanUseGroups() {
+		return UrlGroupTierError
 	}
 
 	urlGroup := &models.UrlGroup{}
@@ -286,14 +321,81 @@ func (c *UrlsController) ensureUrlGroupOwnership(urlGroupID uint64, userID uint6
 	return nil
 }
 
-// ensureProTier returns UrlGroupTierError unless the user's tier allows groups
-func (c *UrlsController) ensureProTier(userID uint64) error {
+func (c *UrlsController) fetchUserForBilling(userID uint64) (*models.User, error) {
 	user := &models.User{}
-	if err := c.db.Select("tier").First(user, userID).Error; err != nil {
+	if err := c.db.Select("id, tier, subscription_status, has_payment_method, trial_ends_at, billing_risk_flag").First(user, userID).Error; err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+func (c *UrlsController) ensureCanCreateUrl(userID uint64) error {
+	user, err := c.fetchUserForBilling(userID)
+	if err != nil {
 		return err
 	}
-	if !user.Tier.CanUseGroups() {
+	if !user.CanCreateUrls() {
+		return AccountReadOnlyError
+	}
+
+	limits := user.Tier.Limits()
+	if limits.MaxTotalLinks > 0 {
+		var count int64
+		if err := c.db.Unscoped().Model(&models.Url{}).Where("creator_id = ?", userID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count >= limits.MaxTotalLinks {
+			return TrialLinkLimitError
+		}
+	}
+	if limits.MaxLinksPerDay > 0 {
+		var count int64
+		since := time.Now().Add(-24 * time.Hour)
+		if err := c.db.Unscoped().Model(&models.Url{}).Where("creator_id = ? AND created_at >= ?", userID, since).Count(&count).Error; err != nil {
+			return err
+		}
+		if count >= limits.MaxLinksPerDay {
+			return ProDailyLinkLimitError
+		}
+	}
+	if limits.MaxLinksPerMinute > 0 {
+		var count int64
+		since := time.Now().Add(-1 * time.Minute)
+		if err := c.db.Unscoped().Model(&models.Url{}).Where("creator_id = ? AND created_at >= ?", userID, since).Count(&count).Error; err != nil {
+			return err
+		}
+		if count >= limits.MaxLinksPerMinute {
+			return MaxMinuteLinkLimitError
+		}
+	}
+	return nil
+}
+
+func (c *UrlsController) ensureCanCreateGroup(groupName string, userID uint64) error {
+	user, err := c.fetchUserForBilling(userID)
+	if err != nil {
+		return err
+	}
+	if !user.HasActiveBillingAccess() {
+		return AccountReadOnlyError
+	}
+	limits := user.Tier.Limits()
+	if limits.MaxGroups == 0 {
 		return UrlGroupTierError
+	}
+	if len(groupName) < limits.MinGroupNameLength {
+		return &UrlError{
+			status:  fiber.StatusUnprocessableEntity,
+			message: fmt.Sprintf("URL group name must be at least %d characters for %s accounts", limits.MinGroupNameLength, user.Tier),
+		}
+	}
+
+	var count int64
+	if err := c.db.Model(&models.UrlGroup{}).Where("creator_id = ? AND id != ?", userID, _defaultUrlGroupId).Count(&count).Error; err != nil {
+		return err
+	}
+	if count >= limits.MaxGroups {
+		return UrlGroupLimitError
 	}
 	return nil
 }

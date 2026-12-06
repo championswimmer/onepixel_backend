@@ -129,7 +129,9 @@ func getUrlGroups(ctx *fiber.Ctx) error {
 //	@Param			url	body		dtos.CreateUrlRequest	true	"Url"
 //	@Success		201	{object}	dtos.UrlResponse
 //	@Failure		400	{object}	dtos.ErrorResponse	"The request body is not valid"
+//	@Failure		402	{object}	dtos.ErrorResponse	"Account is read-only or trial link limit reached"
 //	@Failure		422	{object}	dtos.ErrorResponse	"long_url is required to create url"
+//	@Failure		429	{object}	dtos.ErrorResponse	"Tier link rate limit reached"
 //	@Router			/urls [post]
 //	@Security		BearerToken
 func createRandomUrl(ctx *fiber.Ctx) error {
@@ -147,7 +149,7 @@ func createRandomUrl(ctx *fiber.Ctx) error {
 
 	createdUrl, createErr := urlsController.CreateRandomShortUrl(cur.LongUrl, user.ID)
 	if createErr != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(dtos.CreateErrorResponse(fiber.StatusInternalServerError, "something went wrong"))
+		return sendUrlControllerError(ctx, createErr)
 	}
 
 	return ctx.Status(fiber.StatusCreated).JSON(dtos.CreateUrlResponse(createdUrl))
@@ -165,9 +167,11 @@ func createRandomUrl(ctx *fiber.Ctx) error {
 //	@Param			url			body		dtos.CreateUrlRequest	true	"Url"
 //	@Success		201			{object}	dtos.UrlResponse
 //	@Failure		400			{object}	dtos.ErrorResponse	"The request body is not valid"
+//	@Failure		402			{object}	dtos.ErrorResponse	"Account is read-only or trial link limit reached"
 //	@Failure		422			{object}	dtos.ErrorResponse	"long_url is required to create url"
 //	@Failure		409			{object}	dtos.ErrorResponse	"Shortcode already exists"
 //	@Failure		403			{object}	dtos.ErrorResponse	"Shortcode is not allowed"
+//	@Failure		429			{object}	dtos.ErrorResponse	"Tier link rate limit reached"
 //	@Router			/urls/{shortcode} [put]
 //	@Security		BearerToken
 func createSpecificUrl(ctx *fiber.Ctx) error {
@@ -210,6 +214,7 @@ func createSpecificUrl(ctx *fiber.Ctx) error {
 //	@Success		201			{object}	dtos.UrlGroupResponse
 //	@Failure		400			{object}	dtos.ErrorResponse	"The request body is not valid"
 //	@Failure		401			{object}	dtos.ErrorResponse	"Neither a valid JWT nor admin key provided"
+//	@Failure		402			{object}	dtos.ErrorResponse	"Account is read-only, tier lacks groups, or group limit reached"
 //	@Failure		403			{object}	dtos.ErrorResponse	"creator_id does not match the authenticated user"
 //	@Failure		409			{object}	dtos.ErrorResponse	"URL group already exists"
 //	@Failure		422			{object}	dtos.ErrorResponse	"invalid group"
@@ -268,10 +273,12 @@ func createUrlGroup(ctx *fiber.Ctx) error {
 //	@Param			url			body		dtos.CreateUrlRequest	true	"Url"
 //	@Success		201			{object}	dtos.UrlResponse
 //	@Failure		400			{object}	dtos.ErrorResponse	"The request body is not valid"
+//	@Failure		402			{object}	dtos.ErrorResponse	"Account is read-only, tier lacks groups, or trial link limit reached"
 //	@Failure		403			{object}	dtos.ErrorResponse	"URL group does not belong to the user"
 //	@Failure		404			{object}	dtos.ErrorResponse	"URL group not found"
 //	@Failure		409			{object}	dtos.ErrorResponse	"URL already exists"
 //	@Failure		422			{object}	dtos.ErrorResponse	"invalid shortcode"
+//	@Failure		429			{object}	dtos.ErrorResponse	"Tier link rate limit reached"
 //	@Router			/urls/groups/{group}/shorten/{shortcode} [post]
 //	@Security		BearerToken
 func createGroupedSpecificUrl(ctx *fiber.Ctx) error {
@@ -321,9 +328,11 @@ func createGroupedSpecificUrl(ctx *fiber.Ctx) error {
 //	@Param			url		body		dtos.CreateUrlRequest	true	"Url"
 //	@Success		201		{object}	dtos.UrlResponse
 //	@Failure		400		{object}	dtos.ErrorResponse	"The request body is not valid"
+//	@Failure		402		{object}	dtos.ErrorResponse	"Account is read-only, tier lacks groups, or trial link limit reached"
 //	@Failure		403		{object}	dtos.ErrorResponse	"URL group does not belong to the user"
 //	@Failure		404		{object}	dtos.ErrorResponse	"URL group not found"
 //	@Failure		422		{object}	dtos.ErrorResponse	"invalid group"
+//	@Failure		429		{object}	dtos.ErrorResponse	"Tier link rate limit reached"
 //	@Router			/urls/groups/{group}/shorten [post]
 //	@Security		BearerToken
 func createGroupedRandomUrl(ctx *fiber.Ctx) error {

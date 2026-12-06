@@ -81,17 +81,36 @@ definitions:
     type: object
   dtos.UserResponse:
     properties:
+      can_create_urls:
+        example: false
+        type: boolean
+      can_use_groups:
+        example: false
+        type: boolean
+      cancel_at_period_end:
+        example: false
+        type: boolean
+      current_period_end:
+        type: string
       email:
         example: user@test.com
         type: string
+      has_payment_method:
+        example: false
+        type: boolean
       id:
         example: 1
         type: integer
+      subscription_status:
+        example: none
+        type: string
       tier:
         example: free
         type: string
       token:
         example: <JWT_TOKEN>
+        type: string
+      trial_ends_at:
         type: string
     type: object
 host: onepixel.link
@@ -159,8 +178,16 @@ paths:
           description: The request body is not valid
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
+        "402":
+          description: Account is read-only or trial link limit reached
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
         "422":
           description: long_url is required to create url
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "429":
+          description: Tier link rate limit reached
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
       security:
@@ -221,6 +248,10 @@ paths:
           description: The request body is not valid
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
+        "402":
+          description: Account is read-only or trial link limit reached
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
         "403":
           description: Shortcode is not allowed
           schema:
@@ -231,6 +262,10 @@ paths:
             $ref: '#/definitions/dtos.ErrorResponse'
         "422":
           description: long_url is required to create url
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "429":
+          description: Tier link rate limit reached
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
       security:
@@ -287,6 +322,10 @@ paths:
             $ref: '#/definitions/dtos.ErrorResponse'
         "401":
           description: Neither a valid JWT nor admin key provided
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "402":
+          description: Account is read-only, tier lacks groups, or group limit reached
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
         "403":
@@ -367,6 +406,11 @@ paths:
           description: The request body is not valid
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
+        "402":
+          description: Account is read-only, tier lacks groups, or trial link limit
+            reached
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
         "403":
           description: URL group does not belong to the user
           schema:
@@ -377,6 +421,10 @@ paths:
             $ref: '#/definitions/dtos.ErrorResponse'
         "422":
           description: invalid group
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "429":
+          description: Tier link rate limit reached
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
       security:
@@ -419,6 +467,11 @@ paths:
           description: The request body is not valid
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
+        "402":
+          description: Account is read-only, tier lacks groups, or trial link limit
+            reached
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
         "403":
           description: URL group does not belong to the user
           schema:
@@ -433,6 +486,10 @@ paths:
             $ref: '#/definitions/dtos.ErrorResponse'
         "422":
           description: invalid shortcode
+          schema:
+            $ref: '#/definitions/dtos.ErrorResponse'
+        "429":
+          description: Tier link rate limit reached
           schema:
             $ref: '#/definitions/dtos.ErrorResponse'
       security:
@@ -522,7 +579,7 @@ paths:
     patch:
       consumes:
       - application/json
-      description: Set the account tier (free, trial, pro) of a user. Admin only.
+      description: Set the account tier (free, trial, pro, max) of a user. Admin only.
       operationId: update-user-tier
       parameters:
       - description: User ID

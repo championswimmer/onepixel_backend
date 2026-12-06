@@ -22,6 +22,7 @@ func TestUrlsRoute_CreateSpecificUrl(t *testing.T) {
 
 	// ------ REGISTER USER ------
 	responseBody := tests.TestUtil_CreateUser(t, "user2584@test.com", "123456")
+	tests.TestUtil_SetUserTier(t, responseBody.ID, "pro")
 
 	// ------ CREATE URL ------
 	reqBody := []byte(`{"long_url": "https://example.com"}`)

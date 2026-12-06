@@ -34,7 +34,7 @@ func ValidateLoginUserRequest(dto *dtos.LoginUserRequest) *ValidationError {
 
 var invalidTierError = &ValidationError{
 	status:  fiber.StatusUnprocessableEntity,
-	message: "tier must be one of: free, trial, pro",
+	message: "tier must be one of: free, trial, pro, max",
 }
 
 func ValidateUpdateUserTierRequest(dto *dtos.UpdateUserTierRequest) *ValidationError {

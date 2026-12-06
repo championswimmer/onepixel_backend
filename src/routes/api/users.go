@@ -152,7 +152,7 @@ func updateUserInfo(ctx *fiber.Ctx) error {
 // updateUserTier
 //
 //	@Summary		Update user account tier
-//	@Description	Set the account tier (free, trial, pro) of a user. Admin only.
+//	@Description	Set the account tier (free, trial, pro, max) of a user. Admin only.
 //	@ID				update-user-tier
 //	@Tags			users
 //	@Accept			json

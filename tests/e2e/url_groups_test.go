@@ -187,6 +187,9 @@ func TestUrlsRoute_GroupNameWithLeadingZeroIsRejected(t *testing.T) {
 func TestUrlsRoute_GroupsRequirePro(t *testing.T) {
 	user := tests.TestUtil_CreateUser(t, "group-free@test.com", "123456")
 	assert.Equal(t, "free", user.Tier)
+	assert.Equal(t, "none", user.SubscriptionStatus)
+	assert.False(t, user.CanCreateUrls)
+	assert.False(t, user.CanUseGroups)
 
 	post := func(path string, body string, header string, value string) int {
 		req := httptest.NewRequest("POST", path, bytes.NewBufferString(body))
@@ -194,27 +197,55 @@ func TestUrlsRoute_GroupsRequirePro(t *testing.T) {
 		req.Header.Set(header, value)
 		return lo.Must(tests.App.Test(req)).StatusCode
 	}
-	createGroup := func() int {
-		body := `{"short_path":"freeGrp","creator_id":` + strconv.FormatUint(user.ID, 10) + `}`
+	createGroup := func(shortPath string) int {
+		body := `{"short_path":"` + shortPath + `","creator_id":` + strconv.FormatUint(user.ID, 10) + `}`
 		return post("/api/v1/urls/groups", body, "X-API-Key", config.AdminApiKey)
 	}
 	shorten := func(path string) int {
 		return post(path, `{"long_url":"https://example.com/tier"}`, "Authorization", *user.Token)
 	}
 
-	// free: groups blocked, plain urls fine
-	assert.Equal(t, 403, createGroup())
-	assert.Equal(t, 201, shorten("/api/v1/urls"))
+	// free (no card on file / older account): read-only — writes blocked (402), reads allowed
+	assert.Equal(t, 402, createGroup("freeGrp"))
+	assert.Equal(t, 402, shorten("/api/v1/urls"))
+	getReq := httptest.NewRequest("GET", "/api/v1/urls", nil)
+	getReq.Header.Set("Authorization", *user.Token)
+	assert.Equal(t, 200, lo.Must(tests.App.Test(getReq)).StatusCode)
 
-	// pro: groups work
+	// trial: up to 10 links total (11th -> 402 payment required to upgrade), no groups (402)
+	tests.TestUtil_SetUserTier(t, user.ID, "trial")
+	assert.Equal(t, 402, createGroup("trial1"))
+	for i := 0; i < 10; i++ {
+		assert.Equal(t, 201, shorten("/api/v1/urls"))
+	}
+	assert.Equal(t, 402, shorten("/api/v1/urls"))
+
+	// pro: 1 group >= 5 chars (shorter rejected with 422), 2nd group rejected with 402
 	tests.TestUtil_SetUserTier(t, user.ID, "pro")
-	assert.Equal(t, 201, createGroup())
+	assert.Equal(t, 422, createGroup("abcd"))
+	assert.Equal(t, 201, createGroup("freeGrp"))
+	assert.Equal(t, 402, createGroup("freeGrp2"))
 	assert.Equal(t, 201, shorten("/api/v1/urls/groups/freeGrp/shorten"))
 
-	// downgraded: grouped urls blocked again
+	// max: >= 3 chars allowed (2-char rejected with 422), multiple groups allowed (use fresh user to avoid 1-min safety limit from trial+pro steps)
+	maxUser := tests.TestUtil_CreateUser(t, "group-max@test.com", "123456")
+	tests.TestUtil_SetUserTier(t, maxUser.ID, "max")
+	createMaxGroup := func(shortPath string) int {
+		body := `{"short_path":"` + shortPath + `","creator_id":` + strconv.FormatUint(maxUser.ID, 10) + `}`
+		return post("/api/v1/urls/groups", body, "X-API-Key", config.AdminApiKey)
+	}
+	assert.Equal(t, 422, createMaxGroup("mx"))
+	assert.Equal(t, 201, createMaxGroup("max"))
+	assert.Equal(t, 201, post("/api/v1/urls/groups/max/shorten/lnk1", `{"long_url":"https://example.com/tier"}`, "Authorization", *maxUser.Token))
+
+	// downgraded to free: writes blocked again (402), but existing link redirect still works
 	tests.TestUtil_SetUserTier(t, user.ID, "free")
-	assert.Equal(t, 403, shorten("/api/v1/urls/groups/freeGrp/shorten"))
-	assert.Equal(t, 403, shorten("/api/v1/urls/groups/freeGrp/shorten/abc123"))
+	assert.Equal(t, 402, shorten("/api/v1/urls"))
+	assert.Equal(t, 402, shorten("/api/v1/urls/groups/freeGrp/shorten"))
+	assert.Equal(t, 402, shorten("/api/v1/urls/groups/freeGrp/shorten/abc123"))
+
+	redirResp := lo.Must(tests.MainApp.Test(httptest.NewRequest("GET", config.RedirUrlBase+"max/lnk1", nil)))
+	assert.Equal(t, 301, redirResp.StatusCode)
 }
 
 func TestUsersRoute_UpdateTier(t *testing.T) {
@@ -231,4 +262,5 @@ func TestUsersRoute_UpdateTier(t *testing.T) {
 	assert.Equal(t, 422, patch(id, `{"tier":"platinum"}`, config.AdminApiKey))
 	assert.Equal(t, 404, patch("999999", `{"tier":"pro"}`, config.AdminApiKey))
 	assert.Equal(t, 200, patch(id, `{"tier":"trial"}`, config.AdminApiKey))
+	assert.Equal(t, 200, patch(id, `{"tier":"max"}`, config.AdminApiKey))
 }
