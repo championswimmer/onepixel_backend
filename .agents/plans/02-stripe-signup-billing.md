@@ -220,12 +220,14 @@ sequenceDiagram
 
 ### 4. Configuration (`src/config/`)
 
-Add non-secret defaults in `onepixel.local.env` / `onepixel.test.env` / `onepixel.production.env` and parse in `src/config/vars.go`:
+Non-secret Stripe catalog metadata (`StripePayments`, `StripePlanConfig`, and `TierForPriceID`) is staged in `src/config/payments.go` with env-var overrides (`STRIPE_PRODUCT_ID_PRO`, `STRIPE_PRICE_ID_PRO_YEARLY`, `STRIPE_PRODUCT_ID_MAX`, `STRIPE_PRICE_ID_MAX_YEARLY`, `STRIPE_MANAGED_PAYMENTS`) for sandbox/dev environments.
+
+Add the remaining runtime defaults in `onepixel.local.env` / `onepixel.test.env` / `onepixel.production.env` and parse in `src/config/vars.go`:
 - `STRIPE_API_KEY` (empty in repo env files; set via Railway secrets / local shell)
 - `STRIPE_WEBHOOK_SECRET` (empty in repo env files; set via Railway secrets / `stripe listen` output locally)
-- `STRIPE_PRICE_ID_PRO_YEARLY` (`price_1UjVCyFBrDKKi4z4NU9hhPEn` in production; sandbox price ID in local/test)
-- `STRIPE_PRICE_ID_MAX_YEARLY` (`price_1UjVCzFBrDKKi4z438MYNY7Z` in production; sandbox price ID in local/test)
-- `STRIPE_MANAGED_PAYMENTS` (`bool`, default `true` in production once activated in Dashboard; configurable per env for sandbox testing)
+- `STRIPE_PRODUCT_ID_PRO` / `STRIPE_PRICE_ID_PRO_YEARLY` (defaults in `src/config/payments.go` to `prod_Vl1FIRZnKJUJUe` / `price_1UjVCyFBrDKKi4z4NU9hhPEn`; override with sandbox IDs in local/test)
+- `STRIPE_PRODUCT_ID_MAX` / `STRIPE_PRICE_ID_MAX_YEARLY` (defaults in `src/config/payments.go` to `prod_Vl1FfiaZCn48q3` / `price_1UjVCzFBrDKKi4z438MYNY7Z`; override with sandbox IDs in local/test)
+- `STRIPE_MANAGED_PAYMENTS` (`bool`, defaults to `true` in `src/config/payments.go`; configurable per env for sandbox testing)
 - `STRIPE_PORTAL_CONFIG_ID` (optional; falls back to account default portal config)
 - `STRIPE_AUTOMATIC_TAX` (`bool`, default `false` — Managed Payments handles indirect tax on covered countries; keep `false` unless fallback Stripe Tax calculation is intentionally enabled)
 - `STRIPE_TAX_ID_COLLECTION` (`bool`, default `false`)
@@ -424,8 +426,9 @@ Always resolve Stripe events through Stripe's **object graph** (`customer` -> `u
 - [ ] Write `maintenance/stripe_billing_prod.postgres.sql` to backfill existing paid users safely
 
 ### Step 4: Stripe SDK, config & toolchain alignment
+- [x] Stage non-secret Stripe catalog config (`StripePayments`, `StripePlanConfig`, `TierForPriceID`) in `src/config/payments.go`
 - [ ] Add `github.com/stripe/stripe-go/v87` (`v87.2.0`) to `go.mod` (bump Go version in `go.mod`, `Dockerfile`, `Dockerfile.arm64`, `.github/workflows/build_test_release.yaml` if required)
-- [ ] Add Stripe & `DASHBOARD_URL` config vars in `src/config/vars.go` and non-secret defaults in `onepixel.*.env`
+- [ ] Add remaining Stripe & `DASHBOARD_URL` config vars in `src/config/vars.go` and non-secret defaults/sandbox overrides in `onepixel.*.env`
 - [ ] Implement `src/services/billing/stripe_client.go` (`StripeService` interface + `stripe.NewClient` implementation, dynamic payment methods, `integration_identifier`)
 
 ### Step 5: Backend user, billing & webhook endpoints
