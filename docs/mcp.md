@@ -283,9 +283,11 @@ redirected back with `error` and `error_description`.
 * **Changing your password does not revoke tokens.** Existing access and refresh tokens keep
   working until they expire (the token endpoint does refuse to issue or refresh tokens for a user
   that no longer exists).
-* **No CORS for browser-based clients.** Only the `/.well-known/*` metadata documents allow
-  cross-origin reads. Browser-resident MCP clients cannot call `/oauth/*` or `/mcp` directly;
-  desktop and CLI clients and server-side connectors are unaffected.
+* **No CORS for browser-based clients.** Only simple cross-origin `GET`s of the `/.well-known/*`
+  metadata documents are allowed (they send `Access-Control-Allow-Origin: *`). CORS preflights are
+  answered by the server-wide CORS middleware in `main.go`, which only allows `ALLOWED_ORIGINS`.
+  Browser-resident MCP clients therefore cannot call `/oauth/*` or `/mcp` directly; desktop and
+  CLI clients and server-side connectors are unaffected.
 * **301 redirects are cached by browsers.** Short links redirect with `301 Moved Permanently`, so
   after `update_url` returning visitors may keep going to the old destination until their cache
   expires. New visitors see the new target immediately.
