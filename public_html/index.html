@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>1px.li - URL Shortener</title>
+    <title>1px.li - API-first URL shortener with an MCP server</title>
+    <meta name="description" content="1px.li is an API-first URL shortener with a REST API, an MCP server for AI agents, and simple hit stats. Not a marketing suite." />
     <script src="./script.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous" />
@@ -34,236 +35,164 @@
 </head>
 
 <body>
-    <!-- Header -->
-    <header>
-        <div class="container-fluid p-4 bg-body-tertiary">
-            <h1 class="display-1 text-center fw-bold text-body-tertiary">1px.li</h1>
-            <p class="lead text-center text-secondary-emphasis">
-                onepixel·link - a no nonsense API-first URL shortener for geeks
+    <!-- Hero -->
+    <header class="border-bottom">
+        <div class="container-lg py-5 text-center">
+            <h1 class="display-1 fw-bold font-monospace mb-2">1px.li</h1>
+            <p class="lead mb-1">An API-first URL shortener for scripts and AI agents.</p>
+            <p class="text-body-secondary mb-4">REST API and MCP server. Short links, groups and hit counts. Nothing else.</p>
+            <a class="btn btn-mono btn-lg px-4 me-2" href="https://app.onepixel.link/#/signup">Start 30-day free trial</a>
+            <a class="btn btn-outline-mono btn-lg px-4" href="./docs">API docs</a>
+            <p class="small text-body-secondary mt-3 mb-0">
+                Already have an account? <a href="https://app.onepixel.link/#/login">Sign in</a>
             </p>
         </div>
     </header>
-    <!-- Body -->
     <main>
-        <div class="container-lg p-4">
-            <!-- Usage -->
-            <div class="row p-4">
-                <!-- Getting Started -->
-                <div class="col-md p-4">
-                    <h3 class="display-6 text-center">Getting Started</h3>
-                    <p class="px-4 py-2">
-                        Open the dashboard to manage your shortlinks, or read the API docs to integrate with your
-                        application. <br>
+        <div class="container-lg py-4">
+            <!-- Three ways in -->
+            <section class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <h2 class="h5"><i class="bi bi-braces"></i> REST API</h2>
+                    <p class="small text-body-secondary">JSON over HTTPS, bearer-token auth, OpenAPI docs.</p>
+                    <pre class="bg-body-tertiary border rounded p-3 small mb-2"><code>curl https://onepixel.link/api/v1/urls \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"long_url": "https://example.com"}'</code></pre>
+                    <a class="small" href="./docs">Swagger reference &rarr;</a>
+                </div>
+                <div class="col-md-6">
+                    <h2 class="h5"><i class="bi bi-robot"></i> MCP server</h2>
+                    <p class="small text-body-secondary">
+                        Let Claude, Cursor or any MCP client create, list, inspect and re-point your links.
+                        OAuth sign-in, no keys to copy.
                     </p>
-                    <div class="text-center m-2">
-                        <a class="btn btn-lg btn-outline-primary align-items-center justify-content-center fw-bold fs-4 px-4 mx-2"
-                            href="https://app.onepixel.link">
-                            <i class="bi bi-window-desktop"></i>
-                            Dashboard
-                        </a>
-                        <a class="btn btn-lg btn-outline-success align-items-center justify-content-center fw-bold fs-4 px-4 mx-2"
-                            href="./docs">
-                            <i class="bi bi-book-half"></i>
-                            API Docs
-                        </a>
-                    </div>
-                    <p class="px-4 py-2">
-                        <span class="badge bg-warning text-dark">NOTE:</span>
-                        <span class="text-secondary text-warning-emphasis">
-                            A subscription or active trial is required for both API and Dashboard
-                        </span>
-                    </p>
-
+                    <pre class="bg-body-tertiary border rounded p-3 small mb-2"><code>claude mcp add --transport http \
+  onepixel https://onepixel.link/mcp</code></pre>
+                    <a class="small" href="./llms.txt">llms.txt for agents &rarr;</a>
                 </div>
-                <!-- Subscribe Now -->
-                <div class="col-md border-md-start p-4">
-                    <h3 class="display-6 text-center">Subscribe Now</h3>
-                    <p class="px-4 py-2 text-center">
-                        Start with a 30-day free trial (card on file) via Stripe. Choose Pro or Max when signing up.
-                    </p>
-                    <div class="text-center m-2">
-                        <a class="btn btn-lg btn-primary btn-stripe fw-bold fs-4 px-4"
-                            href="https://app.onepixel.link/#/signup">
-                            <i class="bi bi-stripe"></i> Sign up with Stripe
-                        </a>
-                    </div>
-                    <p class="text-body-secondary small text-center mt-3 mb-0">
-                        Already have an account? <a href="https://app.onepixel.link/#/login">Sign in</a>
-                    </p>
-                </div>
-            </div>
-            <!-- Plan Cards -->
-            <div class="row mb-2">
-                <div class="col-md m-2 d-flex align-items-stretch">
-                    <div class="card rounded-3 shadow-sm w-100">
-                        <div class="card-body">
-                            <h4 class="card-title mb-1">
-                                <i class="bi bi-hourglass-split"></i>
-                                Trial
-                            </h4>
-                            <p class="text-body-secondary small mb-3">Free · 30 days (card on file)</p>
-                            <ul class="list-unstyled small mb-0">
-                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> Up to <strong>10 links</strong> total</li>
-                                <li class="mb-1"><i class="bi bi-dash text-body-secondary me-1"></i> No URL group creation</li>
-                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> Full API &amp; Dashboard access</li>
-                                <li><i class="bi bi-check2 text-success me-1"></i> Auto-converts to Pro or Max</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md m-2 d-flex align-items-stretch">
-                    <div class="card rounded-3 shadow-sm w-100">
-                        <div class="card-body">
-                            <h4 class="card-title mb-1">
-                                <i class="bi bi-lightning-charge"></i>
-                                Pro
-                            </h4>
-                            <p class="text-body-secondary small mb-3"><strong>$10 / year</strong> · 30-day trial</p>
-                            <ul class="list-unstyled small mb-0">
-                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> <strong>20 links / day</strong></li>
-                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> <strong>1 URL group</strong> (5+ characters)</li>
-                                <li><i class="bi bi-check2 text-success me-1"></i> API, Dashboard &amp; redirect stats</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md m-2 d-flex align-items-stretch">
-                    <div class="card rounded-3 shadow-sm w-100">
-                        <div class="card-body">
-                            <h4 class="card-title mb-1">
-                                <i class="bi bi-rocket-takeoff"></i>
-                                Max
-                            </h4>
-                            <p class="text-body-secondary small mb-3"><strong>$40 / year</strong> · 30-day trial</p>
-                            <ul class="list-unstyled small mb-0">
-                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> <strong>Unlimited links</strong> <span class="text-body-secondary">(10/min safety limit; contact to change)</span></li>
-                                <li class="mb-1"><i class="bi bi-check2 text-success me-1"></i> <strong>10 URL groups</strong> (3+ characters)</li>
-                                <li><i class="bi bi-check2 text-success me-1"></i> API, Dashboard &amp; redirect stats</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <p class="small text-body-secondary text-center mb-4">
-                Accounts without a card on file remain read-only — existing shortlinks continue to redirect.
+            </section>
+            <p class="small text-body-secondary mb-5">
+                Prefer clicking? The <a href="https://app.onepixel.link">dashboard</a> is a plain web UI over the same account.
             </p>
-            <!-- Feature Cards -->
-            <div class="row">
-                <div class="col-md m-2 d-flex align-items-stretch">
-                    <div class="card rounded-3 shadow-sm">
-                        <div class="card-body">
-                            <h4 class="card-title">
-                                <i class="display-6 bi bi-hdd-rack"></i>
-                                API Driven
-                            </h4>
-                            <p class="card-text">
-                                APIs are the first class-citizen to interact with 1px.li <br>
-                                Creating links, getting stats, etc. is all done via the API. <br>
-                                The admin UI can be a website, an app, a CLI, or anything else. <br>
-                                <br> <br>
-                                The roadmap includes a first-party CLI, a web UI, and a mobile app (in that order of
-                                priority).
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md m-2 d-flex align-items-stretch">
-                    <div class="card rounded-3 shadow-sm">
-                        <div class="card-body">
 
-                            <h4 class="card-title">
-                                <i class="display-6 bi bi-file-earmark-code"></i>
-                                Open Source
-                            </h4>
-                            <p class="card-text">
-                                The entire project is open-source, and you can self host it if you like to. <br>
-                                This website, the API, the backend, everything auto-deploys from the Github repo. <br>
-                                It will remain open-source for the foreseeable future. <br>
-                                <br>
-                                <a href="https://github.com/championswimmer/onepixel_backend">Source Code on Github</a>
-                                <br>
-                                If you want to contribute, please do. <em>Contributors get a free subscription.</em>
-                                <br>
-                            </p>
-                        </div>
-                    </div>
+            <!-- Is / isn't -->
+            <section class="row g-3 mb-5">
+                <div class="col-md">
+                    <h2 class="h5">What you get</h2>
+                    <ul class="small mb-0">
+                        <li>Random or custom short codes, and groups like <code>1px.li/team/sale</code></li>
+                        <li>Hit counts with top countries and referrers, per link, over the API</li>
+                        <li>Edit a link's destination later: redirects are <code>302</code> and never cached, so changes apply on the next click</li>
+                        <li>Open source, self-hostable, deployed from the repo</li>
+                    </ul>
                 </div>
-                <div class="col-md m-2 d-flex align-items-stretch">
-                    <div class="card rounded-3 shadow-sm">
-                        <div class="card-body">
-                            <h4 class="card-title">
-                                <i class="display-6 bi bi-gear-wide-connected"></i>
-                                Function over Form
-                            </h4>
-                            <p class="card-text">
-                                This is build to be functional, fast and reliable. <br>
-                                The goal is to focus on shortening URLs and getting stats. <br>
-                                <br>
-                                Flashy dashboards, collecting user data, tons of marketing tool integrations are not the
-                                goal. <br>
-                                <br>
-                                <span class="small text-body-tertiary">
-                                    bit.ly or dub.co are better alternatives if you need a social media marketing swiss
-                                    knife. <br>
-                                </span>
+                <div class="col-md">
+                    <h2 class="h5">What it isn't</h2>
+                    <ul class="small mb-0">
+                        <li>Not a marketing suite: no link-in-bio pages, UTM builders, retargeting pixels or campaign reports</li>
+                        <li>Not a dashboard-first product: the UI is a thin client over the API</li>
+                        <li>Need those? <a href="https://bitly.com">bit.ly</a> and <a href="https://dub.co">dub.co</a> are better fits</li>
+                    </ul>
+                </div>
+            </section>
 
-                            </p>
+            <!-- Plans -->
+            <section class="mb-5">
+                <h2 class="h5 mb-3">Plans</h2>
+                <div class="row g-3">
+                    <div class="col-md d-flex">
+                        <div class="card w-100">
+                            <div class="card-body">
+                                <h3 class="h5 card-title mb-1">Trial</h3>
+                                <p class="text-body-secondary small mb-3">Free for 30 days · card on file</p>
+                                <ul class="list-unstyled small mb-0">
+                                    <li class="mb-1">Up to <strong>10 links</strong> in total</li>
+                                    <li class="mb-1">No URL groups</li>
+                                    <li class="mb-1">Full API, MCP and dashboard access</li>
+                                    <li>Converts to Pro or Max after 30 days</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md d-flex">
+                        <div class="card w-100">
+                            <div class="card-body">
+                                <h3 class="h5 card-title mb-1">Pro</h3>
+                                <p class="text-body-secondary small mb-3"><strong>$10 / year</strong> · 30-day trial</p>
+                                <ul class="list-unstyled small mb-0">
+                                    <li class="mb-1"><strong>20 links / day</strong></li>
+                                    <li class="mb-1"><strong>1 URL group</strong> (5+ characters)</li>
+                                    <li>API, MCP, dashboard and hit stats</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md d-flex">
+                        <div class="card w-100">
+                            <div class="card-body">
+                                <h3 class="h5 card-title mb-1">Max</h3>
+                                <p class="text-body-secondary small mb-3"><strong>$40 / year</strong> · 30-day trial</p>
+                                <ul class="list-unstyled small mb-0">
+                                    <li class="mb-1"><strong>Unlimited links</strong> <span class="text-body-secondary">(10/min safety limit)</span></li>
+                                    <li class="mb-1"><strong>10 URL groups</strong> (3+ characters)</li>
+                                    <li>API, MCP, dashboard and hit stats</li>
+                                </ul>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+                <p class="small text-body-secondary mt-3 mb-0">
+                    A subscription or active trial is required to create links. Without one, an account is read-only and
+                    existing links keep redirecting.
+                </p>
+            </section>
+
+            <!-- Open source -->
+            <p class="text-center mb-0">
+                Open source on <a href="https://github.com/championswimmer/onepixel_backend">GitHub</a>.
+                <span class="text-body-secondary">Contributors get a free subscription.</span>
+            </p>
         </div>
     </main>
     <!-- Footer -->
-    <footer>
-        <div class="container-fluid bg-body-tertiary py-4">
-            <div class="row">
+    <footer class="border-top mt-4">
+        <div class="container-lg py-4">
+            <div class="row g-3">
                 <div class="col-md">
-                    <div class="container m-4">
-                        <h1 class="h4 font-monospace">1px.li</h1>
-                        <p class="lead">onepixel.link</p>
-                        <p>
-                            an API-first, no-fluff, open-source URL shortener<br />
-                            made initially as a side-project to learn golang <br />
-                            now available to the public <s>for free</s> for a small fee
-                        </p>
-                        <p>
-                            Made with
-                            <span title="I am sure more brain than heart was involved">🧠</span>
-                            by
-                            <a href="https://twitter.com/championswimmer">@championswimmer</a>
-                        </p>
-                    </div>
+                    <p class="font-monospace fw-bold mb-1">1px.li <span class="fw-normal text-body-secondary">· onepixel.link</span></p>
+                    <p class="small text-body-secondary mb-0">
+                        An API-first, no-fluff, open-source URL shortener, started as a side project to learn Go.<br />
+                        Made by <a href="https://twitter.com/championswimmer">@championswimmer</a>
+                    </p>
                 </div>
-                <div class="col-md border-md-start">
-                    <ul class="list-unstyled m-4 p-2">
-                        <li><a href="https://onepixel.link/docs">API Docs</a></li>
+                <div class="col-md-auto">
+                    <ul class="list-unstyled small mb-0">
+                        <li><a href="./docs">API docs</a></li>
+                        <li><a href="./llms.txt">MCP &amp; llms.txt</a></li>
                         <li><a href="./tnc.html">Terms of Service</a></li>
                         <li><a href="./privacy.html">Privacy Policy</a></li>
                         <li><a href="#" data-bs-toggle="modal" data-bs-target="#contactModal">Contact</a></li>
                     </ul>
-                    <!-- Contact Modal -->
-                    <div class="modal fade" tabindex="-1" id="contactModal">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h4 class="modal-title h4">Contact Details</h4>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                        aria-label="Close"></button>
-                                </div>
-                                <div class="modal-body font-monospace">
-                                    <p>
-                                        <i class="bi bi-envelope-at"></i> dev@championswimmer.in
-                                        <br>
-                                        <i class="bi bi-telephone"></i> +91 96433 39706
-                                        <br>
-                                        <i class="bi bi-house-door"></i> Smartworks, Global Tech Park, Bangalore -
-                                        560103
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
+                </div>
+            </div>
+        </div>
+        <!-- Contact Modal -->
+        <div class="modal fade" tabindex="-1" id="contactModal">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title h4">Contact Details</h4>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body font-monospace">
+                        <p>
+                            <i class="bi bi-envelope-at"></i> dev@championswimmer.in
+                            <br>
+                            <i class="bi bi-telephone"></i> +91 96433 39706
+                            <br>
+                            <i class="bi bi-house-door"></i> Smartworks, Global Tech Park, Bangalore - 560103
+                        </p>
                     </div>
                 </div>
             </div>

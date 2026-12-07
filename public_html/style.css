@@ -1,30 +1,36 @@
 :root {
-    --color-stripe: #6c63ff;
-    --color-stripe-dark: #5650cf;
-    --color-stripe-darker: #4640a8;
+    --bs-link-color-rgb: var(--bs-body-color-rgb);
+    --bs-link-hover-color-rgb: var(--bs-secondary-color-rgb);
+    --bs-code-color: var(--bs-body-color);
 }
 
-.btn-stripe {
-    --bs-btn-bg: var(--color-stripe);
-    --bs-btn-border-color: var(--color-stripe);
-    --bs-btn-hover-color: var(--bs-white);
-    --bs-btn-hover-bg: var(--color-stripe-dark);
-    --bs-btn-hover-border-color: var(--color-stripe-dark);
-    --bs-btn-focus-shadow-rgb: var(--bd-violet-rgb);
-    --bs-btn-active-color: var(--bs-btn-hover-color);
-    --bs-btn-active-bg: var(--color-stripe-darker);
-    --bs-btn-active-border-color: var(--color-stripe-darker);
+a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
-@media (min-width: 768px) {
-    .border-md-start {
-        border-left: var(--bs-border-width) solid var(--bs-border-color)
-    }
+.btn {
+    text-decoration: none;
 }
 
-@media (min-width: 992px) {
-    .border-lg-start {
-        border-left: var(--bs-border-width) solid var(--bs-border-color)
-    }
+/* Monochrome primary button: inverts with the theme */
+.btn-mono {
+    --bs-btn-color: var(--bs-body-bg);
+    --bs-btn-bg: var(--bs-body-color);
+    --bs-btn-border-color: var(--bs-body-color);
+    --bs-btn-hover-color: var(--bs-body-bg);
+    --bs-btn-hover-bg: var(--bs-secondary-color);
+    --bs-btn-hover-border-color: var(--bs-secondary-color);
+    --bs-btn-active-color: var(--bs-body-bg);
+    --bs-btn-active-bg: var(--bs-secondary-color);
 }
 
+.btn-outline-mono {
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-border-color: var(--bs-body-color);
+    --bs-btn-hover-color: var(--bs-body-bg);
+    --bs-btn-hover-bg: var(--bs-body-color);
+    --bs-btn-hover-border-color: var(--bs-body-color);
+    --bs-btn-active-color: var(--bs-body-bg);
+    --bs-btn-active-bg: var(--bs-body-color);
+}
