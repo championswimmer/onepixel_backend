@@ -119,8 +119,8 @@ func TestBuildCheckoutSessionParams(t *testing.T) {
 		PriceKey:        "pro_yearly",
 		PriceID:         config.StripePayments.ProYearly.PriceID,
 		TrialPeriodDays: 30,
-		SuccessURL:      "http://localhost:5173/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}",
-		CancelURL:       "http://localhost:5173/billing?checkout=cancelled",
+		SuccessURL:      "http://localhost:5173/#/billing/success?session_id={CHECKOUT_SESSION_ID}",
+		CancelURL:       "http://localhost:5173/#/billing?canceled=true",
 	})
 
 	assert.Nil(t, params.AllowedPaymentMethodTypes)
@@ -178,6 +178,9 @@ func TestBillingController_CheckoutAndPortal(t *testing.T) {
 	require.NotNil(t, mockSvc.lastCheckoutInput)
 	assert.EqualValues(t, 30, mockSvc.lastCheckoutInput.TrialPeriodDays)
 	assert.Equal(t, "cus_checkout_1", mockSvc.lastCheckoutInput.CustomerID)
+	// Dashboard uses hash routing: URLs without "/#/" 404 on GitHub Pages.
+	assert.Contains(t, mockSvc.lastCheckoutInput.SuccessURL, "/#/billing/success?session_id={CHECKOUT_SESSION_ID}")
+	assert.Contains(t, mockSvc.lastCheckoutInput.CancelURL, "/#/billing?canceled=true")
 
 	// Portal session now succeeds
 	portalResp, err := ctrl.CreatePortalSession(ctx, user.ID)

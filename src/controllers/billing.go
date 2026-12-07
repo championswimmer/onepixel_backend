@@ -143,6 +143,8 @@ func (c *BillingController) CreateCheckoutSession(ctx context.Context, userID ui
 		trialPeriodDays = config.StripePayments.TrialPeriodDays
 	}
 
+	// The dashboard uses hash-based routing (GitHub Pages has no server-side routes), so every
+	// dashboard URL handed to Stripe must go through "/#/..." or the host returns a 404.
 	dashboardBase := strings.TrimRight(config.DashboardUrl, "/")
 	session, err := c.stripeService.CreateCheckoutSession(ctx, billing.CheckoutSessionInput{
 		UserID:          user.ID,
@@ -150,8 +152,8 @@ func (c *BillingController) CreateCheckoutSession(ctx context.Context, userID ui
 		PriceKey:        plan.Key,
 		PriceID:         plan.PriceID,
 		TrialPeriodDays: trialPeriodDays,
-		SuccessURL:      dashboardBase + "/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}",
-		CancelURL:       dashboardBase + "/billing?checkout=cancelled",
+		SuccessURL:      dashboardBase + "/#/billing/success?session_id={CHECKOUT_SESSION_ID}",
+		CancelURL:       dashboardBase + "/#/billing?canceled=true",
 	})
 	if err != nil {
 		return nil, err
@@ -177,7 +179,7 @@ func (c *BillingController) CreatePortalSession(ctx context.Context, userID uint
 		return nil, BillingNoCustomerError
 	}
 
-	returnURL := strings.TrimRight(config.DashboardUrl, "/") + "/billing"
+	returnURL := strings.TrimRight(config.DashboardUrl, "/") + "/#/billing"
 	session, err := c.stripeService.CreateBillingPortalSession(ctx, *user.StripeCustomerID, returnURL)
 	if err != nil {
 		return nil, err
