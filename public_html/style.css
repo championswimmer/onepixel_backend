@@ -1,16 +1,5 @@
 :root {
-    --bs-link-color-rgb: var(--bs-body-color-rgb);
-    --bs-link-hover-color-rgb: var(--bs-secondary-color-rgb);
     --bs-code-color: var(--bs-body-color);
-}
-
-a {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-}
-
-.btn {
-    text-decoration: none;
 }
 
 /* Monochrome primary button: inverts with the theme */
