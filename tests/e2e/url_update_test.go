@@ -74,7 +74,7 @@ func TestUrlsRoute_UpdateUrl(t *testing.T) {
 
 		// the redirect and the info route see the new destination
 		redirect := lo.Must(tests.MainApp.Test(httptest.NewRequest("GET", config.RedirUrlBase+"upde2e1", nil)))
-		assert.Equal(t, 301, redirect.StatusCode)
+		assert.Equal(t, 302, redirect.StatusCode)
 		assert.Equal(t, "https://example.com/after", redirect.Header.Get("Location"))
 
 		status, body = doJSON(t, "GET", "/api/v1/urls/upde2e1", "", nil)
@@ -172,7 +172,7 @@ func TestUrlsRoute_UpdateGroupedUrl(t *testing.T) {
 		// by now the grouped URL was redirected once (OwnerUpdatesOnlyTheGroupedUrl), the default one once too
 		redirect := httptest.NewRequest("GET", config.RedirUrlBase+"e2eupdg/updsame", nil)
 		redirect.Header.Set("X-Forwarded-For", "42.108.28.82")
-		assert.Equal(t, 301, lo.Must(tests.MainApp.Test(redirect)).StatusCode)
+		assert.Equal(t, 302, lo.Must(tests.MainApp.Test(redirect)).StatusCode)
 
 		hits := func(path string) dtos.UrlInfoResponse {
 			_, body := doJSON(t, "GET", path, "", nil)

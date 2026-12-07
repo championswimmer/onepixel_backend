@@ -108,7 +108,7 @@ func CreateMainApp() *fiber.App {
 			UserAgent:  c.Get("User-Agent"),
 			Referer:    c.Get("Referer"),
 		})
-		return c.Redirect(RedirUrlBase, fiber.StatusMovedPermanently)
+		return redirect.Redirect(c, RedirUrlBase)
 	})
 
 	return app

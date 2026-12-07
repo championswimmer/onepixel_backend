@@ -293,7 +293,7 @@ func TestMcp_UrlTools(t *testing.T) {
 
 	for i := 0; i < 2; i++ {
 		redirect := hitRedirect(t, custom.ShortURL)
-		assert.Equal(t, 301, redirect.StatusCode)
+		assert.Equal(t, 302, redirect.StatusCode)
 		assert.Equal(t, "https://example.com/mcp-custom", redirect.Header.Get("Location"))
 	}
 	assert.Eventually(t, func() bool {
@@ -361,7 +361,7 @@ func TestMcp_Groups(t *testing.T) {
 	assert.Equal(t, int64(3), mcpCallOK[dtos.UrlListResponse](t, token, "list_urls", map[string]any{}).Total)
 
 	// get and update a grouped link, and hit it
-	assert.Equal(t, 301, hitRedirect(t, grouped.ShortURL).StatusCode)
+	assert.Equal(t, 302, hitRedirect(t, grouped.ShortURL).StatusCode)
 	assert.Eventually(t, func() bool {
 		d, ok := mcpGetUrlDetails(token, map[string]any{"group": "mcpgrp", "short_code": "mcpg001"})
 		return ok && d.HitCount == 1 && d.Group == "mcpgrp"

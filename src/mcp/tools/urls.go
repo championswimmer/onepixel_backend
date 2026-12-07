@@ -127,7 +127,7 @@ func RegisterUrlTools(s *sdk.Server, urls *controllers.UrlsController) {
 		Title: "Change where a short link redirects",
 		Description: "Change the destination (long_url) of one of your short links. This overwrites the previous destination. " +
 			"The short code and the group cannot be changed. Identify the link by short_code and, if it is in a group, group. " +
-			"Browsers may cache redirects, so returning visitors might keep going to the old destination for a while. " +
+			"The change applies to the very next click. " +
 			"Errors: 422 for invalid input, 404 when the link or group does not exist, 403 when it is not yours, 402 when the account is read-only.",
 		Annotations: &sdk.ToolAnnotations{DestructiveHint: ptr(true), IdempotentHint: true, OpenWorldHint: ptr(false)},
 	}, func(ctx context.Context, req *sdk.CallToolRequest, in UpdateUrlInput) (*sdk.CallToolResult, dtos.UrlResponse, error) {

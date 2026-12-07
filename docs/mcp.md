@@ -288,9 +288,6 @@ redirected back with `error` and `error_description`.
   answered by the server-wide CORS middleware in `main.go`, which only allows `ALLOWED_ORIGINS`.
   Browser-resident MCP clients therefore cannot call `/oauth/*` or `/mcp` directly; desktop and
   CLI clients and server-side connectors are unaffected.
-* **301 redirects are cached by browsers.** Short links redirect with `301 Moved Permanently`, so
-  after `update_url` returning visitors may keep going to the old destination until their cache
-  expires. New visitors see the new target immediately.
 * **`long_url` is only checked for non-emptiness.** Any non-empty string is accepted (existing
   behaviour of the REST API); the tools do not verify that it is a reachable or well-formed URL.
 * **Single implicit scope.** A token can do everything the user can via the MCP tools; there are no

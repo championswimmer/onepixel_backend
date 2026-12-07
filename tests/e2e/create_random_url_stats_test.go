@@ -51,7 +51,7 @@ func TestUrlsRoute_CreateRandomUrl(t *testing.T) {
 			req.Header.Set("X-Forwarded-For", "42.108.28.82")
 			resp := lo.Must(tests.MainApp.Test(req))
 
-			assert.Equal(t, 301, resp.StatusCode)
+			assert.Equal(t, 302, resp.StatusCode)
 			assert.Equal(t, "https://google.com", resp.Header.Get("Location"))
 			return resp.Header.Get("Location")
 		})

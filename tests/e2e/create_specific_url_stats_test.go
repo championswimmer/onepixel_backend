@@ -52,7 +52,7 @@ func TestUrlsRoute_CreateSpecificUrl(t *testing.T) {
 
 			resp := lo.Must(tests.MainApp.Test(req))
 
-			assert.Equal(t, 301, resp.StatusCode)
+			assert.Equal(t, 302, resp.StatusCode)
 			assert.Equal(t, "https://example.com", resp.Header.Get("Location"))
 			return resp.Header.Get("Location")
 		})

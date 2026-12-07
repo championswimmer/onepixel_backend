@@ -17,7 +17,7 @@ const instructions = `onepixel (1px.li) is a URL shortener. These tools manage t
 - A short link is identified by its short code and, optionally, a group. Short codes and group names use only the characters 0-9 A-Z a-z - _ and are at most 10 characters long. Group names cannot start with 0 and must be at least 5 characters on pro accounts (3 on max). Omit the group for the default group.
 - Leave short_code out of create_url to get a random 6 character code.
 - URL groups (and so links inside a group) need a pro or max account. Free and trial accounts get a 402 error. 402 also means a read-only account or that a link limit was reached, so check the account resource before retrying.
-- update_url only changes the destination (long_url) of an existing link. The short code and the group cannot be changed. Browsers may cache redirects, so people who already visited a link might keep going to the old destination for a while.
+- update_url only changes the destination (long_url) of an existing link. The short code and the group cannot be changed. The change applies to the very next click (redirects are never cached).
 - Errors come back as a tool error whose text starts with an HTTP-style status, for example "404: URL not found".`
 
 // NewServer creates the MCP server with all tools and resources registered.

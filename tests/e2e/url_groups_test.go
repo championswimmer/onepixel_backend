@@ -89,7 +89,7 @@ func TestUrlsRoute_GroupedUrls(t *testing.T) {
 	redirectReq.Header.Set("X-Forwarded-For", "42.108.28.82")
 	redirectResp := lo.Must(tests.MainApp.Test(redirectReq))
 
-	assert.Equal(t, 301, redirectResp.StatusCode)
+	assert.Equal(t, 302, redirectResp.StatusCode)
 	assert.Equal(t, "https://example.com/grouped-specific", redirectResp.Header.Get("Location"))
 
 	time.Sleep(200 * time.Millisecond)
@@ -245,7 +245,7 @@ func TestUrlsRoute_GroupsRequirePro(t *testing.T) {
 	assert.Equal(t, 402, shorten("/api/v1/urls/groups/freeGrp/shorten/abc123"))
 
 	redirResp := lo.Must(tests.MainApp.Test(httptest.NewRequest("GET", config.RedirUrlBase+"max/lnk1", nil)))
-	assert.Equal(t, 301, redirResp.StatusCode)
+	assert.Equal(t, 302, redirResp.StatusCode)
 }
 
 func TestUsersRoute_UpdateTier(t *testing.T) {

@@ -298,7 +298,7 @@ func TestBillingE2E_FullSubscriptionLifecycle(t *testing.T) {
 	groupReq.Header.Set("Authorization", "Bearer "+token)
 	assert.Equal(t, 201, lo.Must(tests.App.Test(groupReq)).StatusCode)
 
-	// 12. Signed customer.subscription.deleted -> canceled/free -> 402 on new URL, 301 on redirect
+	// 12. Signed customer.subscription.deleted -> canceled/free -> 402 on new URL, 302 on redirect
 	payload3, sig3 := signTestWebhook(t, testWebhookSecret, map[string]any{
 		"id":          "evt_e2e_3",
 		"api_version": stripe.APIVersion,
@@ -329,11 +329,11 @@ func TestBillingE2E_FullSubscriptionLifecycle(t *testing.T) {
 	blockedReq.Header.Set("Authorization", "Bearer "+token)
 	assert.Equal(t, 402, lo.Must(tests.App.Test(blockedReq)).StatusCode)
 
-	// Existing short URL still redirects with 301!
+	// Existing short URL still redirects with 302!
 	redirReq := httptest.NewRequest("GET", config.RedirUrlBase+shortCode, nil)
 	redirReq.Header.Set("User-Agent", "e2e-billing-redirect")
 	redirReq.Header.Set("X-Forwarded-For", "42.108.28.82")
 	redirResp := lo.Must(tests.MainApp.Test(redirReq))
-	assert.Equal(t, 301, redirResp.StatusCode)
+	assert.Equal(t, 302, redirResp.StatusCode)
 	assert.Equal(t, "https://example.com/e2e-billing-live", redirResp.Header.Get("Location"))
 }

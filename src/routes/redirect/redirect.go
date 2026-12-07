@@ -78,9 +78,18 @@ func redirectToDestination(ctx *fiber.Ctx, url *models.Url, canonicalShortURL st
 		Referer:    ctx.Get("Referer"),
 	})
 
-	// cache for 1 min only
-	// ctx.Response().Header.Set("Cache-Control", "public, max-age=60")
-	return ctx.Redirect(url.LongURL, fiber.StatusMovedPermanently)
+	return Redirect(ctx, url.LongURL)
+}
+
+// Redirect sends the one and only kind of redirect onepixel makes: 302 Found, marked uncacheable.
+//
+// It is deliberately never a 301: browsers and CDNs cache permanent redirects, so repeat visitors would
+// skip our server (their clicks would go uncounted in the analytics) and an edited destination would
+// not reach anyone who had visited before. Every short-link redirect, including the site root, goes
+// through here so that it stays that way.
+func Redirect(ctx *fiber.Ctx, location string) error {
+	ctx.Set(fiber.HeaderCacheControl, "no-store")
+	return ctx.Redirect(location, fiber.StatusFound)
 }
 
 func sendRedirectError(ctx *fiber.Ctx, err error) error {

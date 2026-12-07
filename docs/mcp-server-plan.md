@@ -214,9 +214,8 @@ ClickHouse caveats for stats SQL: `max(created_at)` over zero rows is epoch not 
 
 ## 7. Known follow-ups (explicitly out of scope)
 
-* Redirects use `301`; browsers cache them so an edited `long_url` may not take effect for
-  returning visitors until cache expiry. Switching to `302` is a behavior change we are not making
-  silently.
+* ~~Redirects use `301`~~ — resolved: every redirect is now `302 Found` with `Cache-Control: no-store`
+  (`redirect.Redirect`), so edits apply on the next click and every click is counted.
 * `long_url` is only checked for non-emptiness (existing behavior).
 * Browser (CORS) clients of `/mcp` and `/oauth/*`; per-scope authorization; revocation of
   refresh tokens (stateless design).

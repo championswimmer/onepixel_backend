@@ -85,7 +85,7 @@ This repository is a Go backend for **onepixel (1px.li)**, an API-first URL shor
   - `/docs/*` (Swagger UI)
   - static web pages from `public_html`
 - Main app (`src/server/server.go` + `src/routes/redirect/redirect.go`):
-  - redirects by shortcode
+  - redirects by shortcode, always `302 Found` + `Cache-Control: no-store` via `redirect.Redirect` (never 301: cached permanent redirects would hide repeat clicks from analytics and make `long_url` edits invisible to returning visitors)
   - logs redirect events asynchronously
 - Route handler layering: route handler → `server/parsers` (body parse) → `server/validators` (field validation) → controller method → DTO response. Use `dtos.CreateErrorResponse` for all error payloads.
 - MCP path: tool handler (`src/mcp/tools`) -> `server/validators` -> same controller method -> same DTOs; errors go through `dtos.ErrorResponseFrom` (returned as a tool error result). Routes and tools are thin adapters: no ownership/billing/limit logic outside `src/controllers`. Checklist for new capabilities is in `docs/mcp.md`.
