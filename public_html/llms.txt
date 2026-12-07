@@ -1,0 +1,73 @@
+# onepixel (1px.li)
+
+> onepixel is an API-first URL shortener with redirect analytics. It runs a remote Model Context Protocol (MCP) server so AI agents can create, list, inspect and re-point short links on behalf of a signed-in user. Short links live on 1px.li; the MCP server, REST API and sign-in live on onepixel.link.
+
+## MCP server
+
+- Endpoint: https://onepixel.link/mcp
+- Transport: MCP streamable HTTP, stateless (plain JSON request/response, no session, no SSE stream).
+- Auth: OAuth 2.1 with PKCE (S256 required) and dynamic client registration. The user signs in once in a browser with their onepixel email and password; there are no API keys or tokens to copy.
+- POST requests must send `Accept: application/json, text/event-stream` (both media types) or the server answers 400. Real MCP clients already do this.
+- Browser-resident MCP clients are not supported (no CORS on /mcp and /oauth/*). Desktop, CLI and server-side clients work.
+
+### Connect
+
+- Claude Code: `claude mcp add --transport http onepixel https://onepixel.link/mcp`, then run `/mcp`, pick onepixel and choose Authenticate.
+- Claude Desktop / claude.ai: Settings -> Connectors -> Add custom connector, URL `https://onepixel.link/mcp`, leave client id/secret empty.
+- Other clients: `{"mcpServers": {"onepixel": {"type": "http", "url": "https://onepixel.link/mcp"}}}`. stdio-only clients can bridge with `npx mcp-remote https://onepixel.link/mcp`.
+
+### Authorization flow (what a client does)
+
+1. POST /mcp without a token returns 401 with `WWW-Authenticate: Bearer resource_metadata="https://onepixel.link/.well-known/oauth-protected-resource/mcp"`.
+2. Fetch https://onepixel.link/.well-known/oauth-protected-resource/mcp and https://onepixel.link/.well-known/oauth-authorization-server.
+3. Register a public client: POST https://onepixel.link/oauth/register (JSON, `client_name`, `redirect_uris`).
+4. Send the user to /oauth/authorize with a PKCE S256 `code_challenge`. They sign in; the browser is redirected to your redirect_uri with `code`.
+5. POST /oauth/token (form encoded) with `grant_type=authorization_code`, `code`, `code_verifier`, `redirect_uri`, `client_id`. Access tokens last 1 hour, refresh tokens 30 days (`grant_type=refresh_token`).
+6. Call /mcp with `Authorization: Bearer <access_token>`.
+
+An agent cannot sign in on the user's behalf: if you are not yet authorized, ask the user to complete the browser sign-in.
+
+### Tools
+
+All tools act only on the signed-in user's links. Failures return an MCP tool error (`isError: true`) whose text starts with an HTTP-style status, e.g. `404: URL not found`.
+
+- `list_urls`: args `group?`, `limit?` (default 50, max 200), `offset?`. Returns `{urls, total, limit, offset}`; each URL has `short_url`, `long_url`, `short_code`, `group?`, `created_at`.
+- `get_url`: args `short_code`, `group?`. Returns the URL plus stats: `hit_count`, `hits_last_24h`, `hits_last_7d`, `hits_last_30d`, `last_hit_at?`, `top_countries` and `top_referers` (top 5).
+- `create_url`: args `long_url`, `short_code?` (a random 6 character code when omitted), `group?` (default group when omitted). Returns the created URL.
+- `update_url`: args `short_code`, `group?`, `long_url`. Only the destination changes; the short code and group cannot be changed. Takes effect on the very next click (redirects are never cached).
+- `list_groups`: no args. Returns `{groups: [{short_path, creator_id}]}`.
+- `create_group`: args `short_path`.
+
+### Resource
+
+- `onepixel://account`: the user's account as JSON: `email`, `tier`, `subscription_status`, `can_create_urls`, `can_use_groups` and tier `limits`. Read it before creating links to know whether it will work.
+
+### Rules and gotchas
+
+- Short codes and group names use only `0-9 A-Z a-z - _`, at most 10 characters. Group names cannot start with `0`.
+- A short link is identified by its short code plus an optional group: `https://1px.li/<code>` or `https://1px.li/<group>/<code>`.
+- Groups need a Pro or Max account. Group names must be at least 5 characters on Pro (1 group) and 3 on Max (10 groups).
+- Error 402 means: read-only account (Free, or no active subscription), tier without groups, trial limit (10 links total) reached, or group limit reached. Check `onepixel://account` before retrying instead of looping.
+- Other errors: 403 not yours or short code not allowed, 404 not found, 409 short code or group already taken, 422 invalid input, 429 rate limit (Pro: 20 links per rolling day; Max: 10 per minute).
+- Read-only accounts can still use `list_urls`, `get_url`, `list_groups` and the account resource.
+- `long_url` is only checked for being non-empty; pass a complete URL including `https://`.
+- Leave `short_code` out unless the user asks for a specific one; random codes avoid 409 conflicts.
+
+### Example tasks
+
+- "Shorten https://example.com/blog/launch and call it `launch`." -> `create_url`
+- "Which of my links got the most traffic this week?" -> `list_urls`, then `get_url` on candidates
+- "Point `teamA/sale` at the new landing page." -> `update_url` with `group=teamA`, `short_code=sale`
+- "Am I close to my link limit?" -> read `onepixel://account`
+
+## Docs
+
+- [MCP guide (setup, tools, auth architecture, limitations)](https://github.com/championswimmer/onepixel_backend/blob/main/docs/mcp.md)
+- [REST API reference (Swagger UI)](https://onepixel.link/docs/)
+- [Source code](https://github.com/championswimmer/onepixel_backend)
+
+## Optional
+
+- [Web app](https://app.onepixel.link)
+- [Privacy policy](https://onepixel.link/privacy.html)
+- [Terms and conditions](https://onepixel.link/tnc.html)
