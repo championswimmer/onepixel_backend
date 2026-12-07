@@ -34,3 +34,9 @@ a {
     --bs-btn-active-color: var(--bs-body-bg);
     --bs-btn-active-bg: var(--bs-body-color);
 }
+
+@media (max-width: 575.98px) {
+    pre {
+        font-size: 0.75rem;
+    }
+}
