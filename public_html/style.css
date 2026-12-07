@@ -29,3 +29,15 @@
         font-size: 0.75rem;
     }
 }
+
+/* Lucide icons from the inline sprite; inherit text colour */
+.icon {
+    width: 1.1em;
+    height: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.15em;
+}

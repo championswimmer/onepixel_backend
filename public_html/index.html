@@ -9,7 +9,6 @@
     <script src="./script.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <script async defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
         crossorigin="anonymous"></script>
@@ -35,6 +34,46 @@
 </head>
 
 <body>
+    <!-- Icons: Lucide (ISC license), https://lucide.dev -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+        <symbol id="i-terminal" viewBox="0 0 24 24">
+            <path d="M12 19h8" />
+            <path d="m4 17 6-6-6-6" />
+        </symbol>
+        <symbol id="i-bot" viewBox="0 0 24 24">
+            <path d="M12 8V4H8" />
+            <rect width="16" height="12" x="4" y="8" rx="2" />
+            <path d="M2 14h2" />
+            <path d="M20 14h2" />
+            <path d="M15 13v2" />
+            <path d="M9 13v2" />
+        </symbol>
+        <symbol id="i-braces" viewBox="0 0 24 24">
+            <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" />
+            <path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" />
+        </symbol>
+        <symbol id="i-git-fork" viewBox="0 0 24 24">
+            <circle cx="12" cy="18" r="3" />
+            <circle cx="6" cy="6" r="3" />
+            <circle cx="18" cy="6" r="3" />
+            <path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9" />
+            <path d="M12 12v3" />
+        </symbol>
+        <symbol id="i-zap" viewBox="0 0 24 24">
+            <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" />
+        </symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24">
+            <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" />
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+        </symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24">
+            <path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" />
+        </symbol>
+        <symbol id="i-map-pin" viewBox="0 0 24 24">
+            <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+            <circle cx="12" cy="10" r="3" />
+        </symbol>
+    </svg>
     <!-- Hero -->
     <header class="border-bottom">
         <div class="container-lg py-5 text-center">
@@ -53,7 +92,7 @@
             <!-- Three ways in -->
             <section class="row g-3 mb-3">
                 <div class="col-md-6">
-                    <h2 class="h5"><i class="bi bi-braces"></i> REST API</h2>
+                    <h2 class="h5"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg> REST API</h2>
                     <p class="small text-body-secondary">JSON over HTTPS, bearer-token auth, OpenAPI docs.</p>
                     <pre class="bg-body-tertiary border rounded p-3 small mb-2"><code>curl https://onepixel.link/api/v1/urls \
   -H "Authorization: Bearer $TOKEN" \
@@ -62,7 +101,7 @@
                     <a class="small" href="./docs">Swagger reference &rarr;</a>
                 </div>
                 <div class="col-md-6">
-                    <h2 class="h5"><i class="bi bi-robot"></i> MCP server</h2>
+                    <h2 class="h5"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg> MCP server</h2>
                     <p class="small text-body-secondary">
                         Let Claude, Cursor or any MCP client create, list, inspect and re-point your links.
                         OAuth sign-in, no keys to copy.
@@ -80,24 +119,50 @@
                 Prefer clicking? The <a href="https://app.onepixel.link">dashboard</a> is a plain web UI over the same account.
             </p>
 
-            <!-- Is / isn't -->
+            <!-- Features -->
             <section class="row g-3 mb-5">
-                <div class="col-md">
-                    <h2 class="h5">What you get</h2>
-                    <ul class="small mb-0">
-                        <li>Random or custom short codes, and groups like <code>1px.li/team/sale</code></li>
-                        <li>Hit counts with top countries and referrers, per link, over the API</li>
-                        <li>Edit a link's destination later: redirects are <code>302</code> and never cached, so changes apply on the next click</li>
-                        <li>Open source, self-hostable, deployed from the repo</li>
-                    </ul>
+                <div class="col-md d-flex">
+                    <div class="card w-100">
+                        <div class="card-body">
+                            <h2 class="h5 card-title"><svg class="icon" aria-hidden="true"><use href="#i-braces"/></svg> API first</h2>
+                            <p class="small text-body-secondary">Everything is an endpoint. The dashboard is just another client.</p>
+                            <ul class="small mb-0">
+                                <li>REST and MCP expose the same operations: create, list, inspect, re-point</li>
+                                <li>Random or custom short codes, plus groups like <code>1px.li/team/sale</code></li>
+                                <li>Hit counts with top countries and referrers, per link</li>
+                                <li>Redirects are <code>302</code> and never cached, so edits apply on the next click</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-md">
-                    <h2 class="h5">What it isn't</h2>
-                    <ul class="small mb-0">
-                        <li>Not a marketing suite: no link-in-bio pages, UTM builders, retargeting pixels or campaign reports</li>
-                        <li>Not a dashboard-first product: the UI is a thin client over the API</li>
-                        <li>Need those? <a href="https://bitly.com">bit.ly</a> and <a href="https://dub.co">dub.co</a> are better fits</li>
-                    </ul>
+                <div class="col-md d-flex">
+                    <div class="card w-100">
+                        <div class="card-body">
+                            <h2 class="h5 card-title"><svg class="icon" aria-hidden="true"><use href="#i-git-fork"/></svg> Open source, no lock-in</h2>
+                            <p class="small text-body-secondary">
+                                <a href="https://github.com/championswimmer/onepixel_backend">Everything is on GitHub</a>,
+                                including this site.
+                            </p>
+                            <ul class="small mb-0">
+                                <li>Easy to self-host: one Go binary or Docker image</li>
+                                <li>Export your links and stats through the API whenever you like</li>
+                                <li>Custom domains: coming soon</li>
+                                <li>Contributors get a free subscription</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md d-flex">
+                    <div class="card w-100">
+                        <div class="card-body">
+                            <h2 class="h5 card-title"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> Function over form</h2>
+                            <p class="small text-body-secondary">Shorten URLs, count clicks, stay out of the way.</p>
+                            <ul class="small mb-0">
+                                <li>Not a marketing suite: no link-in-bio pages, UTM builders, retargeting pixels or campaign reports</li>
+                                <li>Need those? <a href="https://bitly.com">bit.ly</a> and <a href="https://dub.co">dub.co</a> are better fits</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -151,12 +216,6 @@
                     account is read-only and existing links keep redirecting.
                 </div>
             </section>
-
-            <!-- Open source -->
-            <p class="text-center mb-0">
-                Open source on <a href="https://github.com/championswimmer/onepixel_backend">GitHub</a>.
-                <span class="text-body-secondary">Contributors get a free subscription.</span>
-            </p>
         </div>
     </main>
     <!-- Footer -->
@@ -191,11 +250,11 @@
                     </div>
                     <div class="modal-body font-monospace">
                         <p>
-                            <i class="bi bi-envelope-at"></i> dev@championswimmer.in
+                            <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> dev@championswimmer.in
                             <br>
-                            <i class="bi bi-telephone"></i> +91 96433 39706
+                            <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> +91 96433 39706
                             <br>
-                            <i class="bi bi-house-door"></i> Smartworks, Global Tech Park, Bangalore - 560103
+                            <svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg> Smartworks, Global Tech Park, Bangalore - 560103
                         </p>
                     </div>
                 </div>
