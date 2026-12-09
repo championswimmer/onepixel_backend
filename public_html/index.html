@@ -106,8 +106,14 @@
                         Let Claude, Cursor or any MCP client create, list, inspect and re-point your links.
                         OAuth sign-in, no keys to copy.
                     </p>
-                    <pre class="bg-body-tertiary border rounded p-3 small mb-2"><code>claude mcp add --transport http \
-  onepixel https://onepixel.link/mcp</code></pre>
+                    <pre class="bg-body-tertiary border rounded p-3 small mb-2"><code># Claude Code
+claude mcp add -t http onepixel https://onepixel.link/mcp
+
+# Codex
+codex mcp add onepixel --url https://onepixel.link/mcp
+
+# OpenCode
+opencode mcp add onepixel --url https://onepixel.link/mcp</code></pre>
                     <p class="small mb-2">
                         <span class="badge text-bg-info">Note</span>
                         Desktop, CLI and server-side clients only. Browser-based clients aren't supported.

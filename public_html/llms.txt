@@ -12,7 +12,9 @@
 
 ### Connect
 
-- Claude Code: `claude mcp add --transport http onepixel https://onepixel.link/mcp`, then run `/mcp`, pick onepixel and choose Authenticate.
+- Claude Code: `claude mcp add -t http onepixel https://onepixel.link/mcp`, then run `/mcp`, pick onepixel and choose Authenticate.
+- Codex: `codex mcp add onepixel --url https://onepixel.link/mcp`, then run `codex mcp login onepixel`.
+- OpenCode: `opencode mcp add onepixel --url https://onepixel.link/mcp`.
 - Claude Desktop / claude.ai: Settings -> Connectors -> Add custom connector, URL `https://onepixel.link/mcp`, leave client id/secret empty.
 - Other clients: `{"mcpServers": {"onepixel": {"type": "http", "url": "https://onepixel.link/mcp"}}}`. stdio-only clients can bridge with `npx mcp-remote https://onepixel.link/mcp`.
 
