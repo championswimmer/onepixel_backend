@@ -5,6 +5,7 @@
       "Dockerfile",
       "go.mod",
       "go.sum",
+      "common/**",
       "src/**",
       "public_html/**",
       "*.env",

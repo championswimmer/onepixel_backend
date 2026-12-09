@@ -92,8 +92,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ github.ref_name }}
       run: |
-          gh release create "$tag" \
-              bin/* \
-              --repo="$GITHUB_REPOSITORY" \
-              --title="Onepixel release ${tag#v}" \
-              --generate-notes
+          if gh release view "$tag" --repo="$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" bin/* --clobber --repo="$GITHUB_REPOSITORY"
+          else
+              gh release create "$tag" \
+                  bin/* \
+                  --repo="$GITHUB_REPOSITORY" \
+                  --title="Onepixel release ${tag#v}" \
+                  --generate-notes || gh release upload "$tag" bin/* --clobber --repo="$GITHUB_REPOSITORY"
+          fi

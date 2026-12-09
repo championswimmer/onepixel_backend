@@ -185,6 +185,7 @@ fabric.properties
 
 # Built files
 /bin/
+/dist/
 /tmp/
 /public_html/*.fiber.gz
 

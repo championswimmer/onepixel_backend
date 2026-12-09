@@ -3,6 +3,8 @@ package models
 import (
 	"time"
 
+	commondtos "onepixel_backend/common/dtos"
+
 	"gorm.io/gorm"
 )
 
@@ -18,14 +20,7 @@ const (
 
 // TierLimits describes link and URL group entitlements for an AccountTier.
 // A zero limit means unlimited for rate/total caps, or disallowed for MaxGroups.
-type TierLimits struct {
-	CanCreateUrls      bool  `json:"can_create_urls"`
-	MaxTotalLinks      int64 `json:"max_total_links"`       // 0 = unlimited
-	MaxLinksPerDay     int64 `json:"max_links_per_day"`     // 0 = unlimited (rolling 24h window)
-	MaxLinksPerMinute  int64 `json:"max_links_per_minute"`  // 0 = unlimited (rolling 1m safety window)
-	MaxGroups          int64 `json:"max_groups"`            // 0 = groups not allowed
-	MinGroupNameLength int   `json:"min_group_name_length"` // 0 = groups not allowed
-}
+type TierLimits = commondtos.TierLimits
 
 // IsValid reports whether the tier is one of the known tiers
 func (t AccountTier) IsValid() bool {

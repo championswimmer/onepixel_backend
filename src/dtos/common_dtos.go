@@ -1,29 +1,17 @@
 package dtos
 
-import "errors"
+import commondtos "onepixel_backend/common/dtos"
 
-type AppError interface {
-	ErrorDetails() (int, string)
-}
+type AppError = commondtos.AppError
 
-type ErrorResponse struct {
-	Status  int    `json:"status" example:"400" jsonschema:"HTTP-style status code of the error"`
-	Message string `json:"message" example:"Something went wrong" jsonschema:"Human readable description of the error"`
-}
+type ErrorResponse = commondtos.ErrorResponse
 
 func CreateErrorResponse(status int, message string) ErrorResponse {
-	return ErrorResponse{
-		Status:  status,
-		Message: message,
-	}
+	return commondtos.CreateErrorResponse(status, message)
 }
 
 // ErrorResponseFrom converts any error into an ErrorResponse. Errors implementing AppError keep
 // their own status and message, anything else becomes a generic 500.
 func ErrorResponseFrom(err error) ErrorResponse {
-	var appErr AppError
-	if errors.As(err, &appErr) {
-		return CreateErrorResponse(appErr.ErrorDetails())
-	}
-	return CreateErrorResponse(500, "something went wrong")
+	return commondtos.ErrorResponseFrom(err)
 }

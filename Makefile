@@ -13,6 +13,8 @@ endif
 
 ifeq ($(ARCH),x86_64)
 	ARCH := amd64
+else ifneq (,$(filter $(ARCH),aarch64 arm64))
+	ARCH := arm64
 else ifeq ($(ARCH),i386)
 	ARCH := 386
 endif
@@ -65,7 +67,27 @@ clean:
 	@echo "Cleaning..."
 	@go clean
 	@rm -rf bin/*
+	@rm -rf dist/cli
 
 run: build
 	@echo "Running..."
 	@./bin/$(BINARY_NAME)
+
+CLI_BINARY_NAME := "onepixel"
+CLI_VERSION ?= dev
+CLI_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
+CLI_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+CLI_EXT := $(if $(filter windows,$(OS)),.exe,)
+CLI_LDFLAGS := -s -w -X onepixel_backend/cli/internal/version.Version=$(CLI_VERSION) -X onepixel_backend/cli/internal/version.Commit=$(CLI_COMMIT) -X onepixel_backend/cli/internal/version.Date=$(CLI_DATE)
+
+build_cli:
+	@echo "Building $(OS) $(ARCH) CLI binary..."
+	@mkdir -p bin
+	@CGO_ENABLED=0 GOOS=$(OS) GOARCH=$(ARCH) go build -trimpath -ldflags "$(CLI_LDFLAGS)" -o "bin/$(CLI_BINARY_NAME)-cli$(CLI_EXT)" ./cli
+
+build_cli_all:
+	@VERSION="$(CLI_VERSION)" COMMIT="$(CLI_COMMIT)" DATE="$(CLI_DATE)" ./scripts/build_cli_release.sh
+
+test_cli:
+	@echo "Running CLI tests..."
+	@go test -count 1 -timeout 90s -race -v ./common/... ./cli/...
