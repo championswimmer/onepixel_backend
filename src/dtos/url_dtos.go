@@ -46,6 +46,7 @@ func CreateUrlResponse(url *models.Url) UrlResponse {
 		ShortCode: url.ShortURL,
 		Group:     group,
 		CreatedAt: url.CreatedAt,
+		HitCount:  url.HitCount,
 	}
 }
 

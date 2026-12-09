@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"onepixel_backend/src/config"
+	"onepixel_backend/src/controllers"
 	"onepixel_backend/src/db"
 	"onepixel_backend/src/server"
 	"onepixel_backend/src/utils/applogger"
@@ -28,6 +29,8 @@ func main() {
 	// Create the app
 	adminApp := server.CreateAdminApp()
 	mainApp := server.CreateMainApp()
+
+	go controllers.RunHitFlusher()
 
 	app := fiber.New()
 
@@ -67,6 +70,9 @@ func main() {
 
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
+
+		// write out the redirects counted since the last flush, while the app DB is still open
+		controllers.FlushHitCounts()
 
 		lo.Must0(lo.Must(appDb.DB()).Close())
 		lo.Must0(lo.Must(eventDb.DB()).Close())

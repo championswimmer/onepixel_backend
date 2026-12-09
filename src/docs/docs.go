@@ -1520,6 +1520,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "teamA"
                 },
+                "hit_count": {
+                    "type": "integer",
+                    "example": 12
+                },
                 "long_url": {
                     "type": "string",
                     "example": "https://www.google.com"

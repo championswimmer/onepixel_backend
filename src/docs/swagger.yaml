@@ -154,6 +154,9 @@ definitions:
       group:
         example: teamA
         type: string
+      hit_count:
+        example: 12
+        type: integer
       long_url:
         example: https://www.google.com
         type: string

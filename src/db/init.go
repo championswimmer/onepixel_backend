@@ -75,12 +75,47 @@ func GetAppDB() *gorm.DB {
 
 		lo.Must0(appDb.AutoMigrate(&models.User{}))
 		lo.Must0(appDb.AutoMigrate(&models.UrlGroup{}))
+		// the migration that adds hit_count also starts it off from the redirects logged so far
+		needsHitCountBackfill := appDb.Migrator().HasTable(&models.Url{}) && !appDb.Migrator().HasColumn(&models.Url{}, "HitCount")
 		lo.Must0(appDb.AutoMigrate(&models.Url{}))
+		if needsHitCountBackfill {
+			applogger.Info("App: backfilling urls hit_count from the events db")
+			if err := backfillHitCounts(appDb, GetEventsDB()); err != nil {
+				// not fatal: the counts just start from 0
+				applogger.Error("App: backfilling urls hit_count failed: ", err)
+			}
+		}
 		lo.Must0(appDb.AutoMigrate(&models.StripeWebhookEvent{}))
 		lo.Must0(ensureAppIndexes(appDb))
 	})
 
 	return appDb
+}
+
+// backfillHitCounts sets the hit_count of every url to the number of its redirects in the events db.
+// It runs on startup, before any redirect is served, so it can set the counts instead of adding to them.
+func backfillHitCounts(appDb *gorm.DB, eventsDb *gorm.DB) error {
+	var totals []struct {
+		ShortUrlID uint64
+		UrlGroupID uint64
+		Hits       int64
+	}
+	err := eventsDb.Model(&models.EventRedirect{}).
+		Select("short_url_id, url_group_id, count(*) as hits").
+		Group("short_url_id, url_group_id").
+		Scan(&totals).Error
+	if err != nil {
+		return err
+	}
+	for _, t := range totals {
+		err := appDb.Model(&models.Url{}).
+			Where("url_group_id = ? AND id = ?", t.UrlGroupID, t.ShortUrlID).
+			UpdateColumn("hit_count", t.Hits).Error
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func ensureAppIndexes(appDb *gorm.DB) error {

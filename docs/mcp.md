@@ -79,7 +79,7 @@ error (`isError: true`) carrying the same `{status, message}` the REST API would
 
 | Tool | Arguments | Returns | Typical errors |
 |---|---|---|---|
-| `list_urls` | `group?` (limit to one URL group), `limit?` (default 50, max 200), `offset?` | `{urls: [...], total, limit, offset}`; each URL has `short_url`, `long_url`, `short_code`, `group?`, `creator_id`, `created_at` | `403` group is not yours, `404` group not found |
+| `list_urls` | `group?` (limit to one URL group), `limit?` (default 50, max 200), `offset?` | `{urls: [...], total, limit, offset}`; each URL has `short_url`, `long_url`, `short_code`, `group?`, `creator_id`, `created_at`, `hit_count` (approximate; `get_url` has the exact count) | `403` group is not yours, `404` group not found |
 | `get_url` | `short_code`, `group?` | The URL fields plus stats: `hit_count`, `hits_last_24h`, `hits_last_7d`, `hits_last_30d`, `last_hit_at?`, `top_countries` and `top_referers` (top 5, `{value, hits}`) | `404` URL or group not found, `403` not yours, `422` malformed code/group |
 | `create_url` | `long_url`, `short_code?` (random 6 characters when omitted), `group?` (default group when omitted) | The created URL | `402` account read-only / tier lacks groups / trial limit (10 links total) reached, `403` short code not allowed or group not yours, `404` group not found, `409` short code already taken, `422` missing `long_url` or bad code/group, `429` tier rate limit (Pro: 20 links per rolling day; Max: 10 per minute) |
 | `update_url` | `short_code`, `group?`, `long_url` | The updated URL. Only the destination changes; short code and group are immutable | `402` account read-only, `403` not yours, `404` not found, `422` missing `long_url` or malformed code/group |

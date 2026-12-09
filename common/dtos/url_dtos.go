@@ -35,6 +35,7 @@ type UrlResponse struct {
 	ShortCode string    `json:"short_code" example:"nhg145" jsonschema:"The short code of the link, without the group"`
 	Group     string    `json:"group,omitempty" example:"teamA" jsonschema:"Name of the URL group the link is in, absent for the default group"`
 	CreatedAt time.Time `json:"created_at" jsonschema:"When the link was created"`
+	HitCount  int64     `json:"hit_count" example:"12" jsonschema:"Approximate number of redirects served, kept cheap for listings; the link's details have the exact count"`
 }
 
 // CountBucket is a value (for example a country) together with the number of hits it accounts for.
