@@ -27,6 +27,7 @@ You can deploy your own instance too
 * Redirect analytics (hits, countries, referers) with GeoIP enrichment
 * REST API with Swagger docs (`/docs/`), including `PATCH` to change where a short link points
 * **MCP server** so AI assistants can manage your links (see below)
+* **CLI client (`onepixel` / `1px`)** to shorten, inspect, update and manage links from your terminal (see below)
 
 ## MCP server
 
@@ -40,6 +41,28 @@ claude mcp add --transport http onepixel https://<admin host>/mcp
 
 See [docs/mcp.md](docs/mcp.md) for setup of other clients, the tools, the auth flow, operator
 notes and known limitations. The design record is in [docs/mcp-server-plan.md](docs/mcp-server-plan.md).
+
+## CLI client (`onepixel` / `1px`)
+
+Install the CLI (and optionally the `1px` shortcut) to manage short links, groups, stats and billing from your terminal:
+
+**Linux / macOS (Bash):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/championswimmer/onepixel_backend/main/scripts/install.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/championswimmer/onepixel_backend/main/scripts/install.ps1 | iex
+```
+
+Quick start:
+```bash
+1px login
+1px shorten https://example.com
+```
+
+See [docs/cli.md](docs/cli.md) for full installation options, self-hosting config, command reference and CI usage.
 
 ## Databases 
 

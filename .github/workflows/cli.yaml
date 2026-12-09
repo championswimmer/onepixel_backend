@@ -1,0 +1,82 @@
+name: CLI Build, Test and Release
+
+permissions:
+  contents: write
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - 'cli-v[0-9]+.[0-9]+.[0-9]+*'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+
+      - name: Verify CLI dependency purity
+        run: |
+          ! go list -f '{{range .Deps}}{{println .}}{{end}}' ./cli | grep -E '(gorm\.io/|github\.com/gofiber/|sqlite|duckdb|geoip|onepixel_backend/src/config)'
+
+      - name: Run CLI and common tests
+        run: go test -count=1 -race -v ./common/... ./cli/...
+
+      - name: Check shell script syntax
+        run: bash -n scripts/install.sh scripts/build_cli_release.sh
+
+      - name: Smoke build all CLI targets
+        run: VERSION=dev ./scripts/build_cli_release.sh
+
+  release:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref_type == 'tag'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+
+      - name: Build CLI release artifacts
+        run: VERSION="${GITHUB_REF_NAME}" ./scripts/build_cli_release.sh
+
+      - name: Upload CLI release artifacts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" == cli-* ]]; then
+            TITLE="Onepixel CLI ${TAG#cli-}"
+            VER="${TAG#cli-}"
+          else
+            TITLE="Onepixel release ${TAG#v}"
+            VER="$TAG"
+          fi
+          PRERELEASE_ARGS=()
+          if [[ "$VER" == *-* ]]; then
+            PRERELEASE_ARGS=(--prerelease)
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/cli/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/cli/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TITLE" \
+              "${PRERELEASE_ARGS[@]}" \
+              --generate-notes || gh release upload "$TAG" dist/cli/* --clobber --repo "$GITHUB_REPOSITORY"
+          fi
