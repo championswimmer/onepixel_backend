@@ -78,6 +78,8 @@ func redirectToDestination(ctx *fiber.Ctx, url *models.Url, canonicalShortURL st
 		Referer:    ctx.Get("Referer"),
 	})
 
+	controllers.RecordHit(url)
+
 	return Redirect(ctx, url.LongURL)
 }
 

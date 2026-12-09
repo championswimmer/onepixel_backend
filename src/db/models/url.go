@@ -12,6 +12,8 @@ type Url struct {
 	Creator    User     `gorm:"foreignKey:CreatorID"`
 	UrlGroupID uint64   `gorm:"primaryKey;not null;default:0;uniqueIndex:idx_urls_group_shortcode,priority:1"`
 	UrlGroup   UrlGroup `gorm:"foreignKey:UrlGroupID"`
+	// HitCount is a running, approximate tally of redirects, kept so that listing URLs needs no events DB query
+	HitCount int64 `gorm:"not null;default:0"`
 }
 
 func (Url) TableName() string {
