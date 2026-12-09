@@ -49,7 +49,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.CreateCheckoutSessionRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CreateCheckoutSessionRequest"
                         }
                     }
                 ],
@@ -57,31 +57,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.CheckoutSessionResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CheckoutSessionResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "User already has an active or trialing subscription",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Invalid price_key",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -102,7 +102,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.PlansResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.PlansResponse"
                         }
                     }
                 }
@@ -131,19 +131,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.PortalSessionResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.PortalSessionResponse"
                         }
                     },
                     "400": {
                         "description": "User does not have a billing account",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -176,13 +176,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.WebhookAckResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.WebhookAckResponse"
                         }
                     },
                     "400": {
                         "description": "Invalid webhook signature or payload",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -212,14 +212,14 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/dtos.UrlResponse"
+                                "$ref": "#/definitions/onepixel_backend_src_dtos.UrlResponse"
                             }
                         }
                     },
                     "500": {
                         "description": "something went wrong",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -249,7 +249,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.CreateUrlRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CreateUrlRequest"
                         }
                     }
                 ],
@@ -257,31 +257,31 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "402": {
                         "description": "Account is read-only or trial link limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "long_url is required to create url",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "429": {
                         "description": "Tier link rate limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -309,14 +309,14 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/dtos.UrlGroupResponse"
+                                "$ref": "#/definitions/onepixel_backend_src_dtos.UrlGroupResponse"
                             }
                         }
                     },
                     "500": {
                         "description": "something went wrong",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -349,7 +349,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.CreateUrlGroupRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CreateUrlGroupRequest"
                         }
                     }
                 ],
@@ -357,43 +357,43 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlGroupResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlGroupResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Neither a valid JWT nor admin key provided",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "402": {
                         "description": "Account is read-only, tier lacks groups, or group limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "creator_id does not match the authenticated user",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "URL group already exists",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "invalid group",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -432,7 +432,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.CreateUrlRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CreateUrlRequest"
                         }
                     }
                 ],
@@ -440,43 +440,43 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "402": {
                         "description": "Account is read-only, tier lacks groups, or trial link limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "URL group does not belong to the user",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "URL group not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "invalid group",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "429": {
                         "description": "Tier link rate limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -522,7 +522,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.CreateUrlRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CreateUrlRequest"
                         }
                     }
                 ],
@@ -530,49 +530,49 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "402": {
                         "description": "Account is read-only, tier lacks groups, or trial link limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "URL group does not belong to the user",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "URL group not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "URL already exists",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "invalid shortcode",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "429": {
                         "description": "Tier link rate limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -611,13 +611,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlInfoResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlInfoResponse"
                         }
                     },
                     "404": {
                         "description": "URL or group not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -661,7 +661,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.UpdateUrlRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UpdateUrlRequest"
                         }
                     }
                 ],
@@ -669,43 +669,43 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Not authenticated",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "402": {
                         "description": "Account is read-only",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "URL or URL group does not belong to the user",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "URL or URL group not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "long_url is required, or group or shortcode is invalid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -737,13 +737,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlInfoResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlInfoResponse"
                         }
                     },
                     "404": {
                         "description": "URL not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -780,7 +780,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.CreateUrlRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CreateUrlRequest"
                         }
                     }
                 ],
@@ -788,43 +788,43 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "402": {
                         "description": "Account is read-only or trial link limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "Shortcode is not allowed",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "Shortcode already exists",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "long_url is required to create url",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "429": {
                         "description": "Tier link rate limit reached",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -861,7 +861,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.UpdateUrlRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UpdateUrlRequest"
                         }
                     }
                 ],
@@ -869,43 +869,43 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UrlResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UrlResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Not authenticated",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "402": {
                         "description": "Account is read-only",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "URL does not belong to the user",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "URL not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "long_url is required or shortcode is invalid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -937,7 +937,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.CreateUserRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CreateUserRequest"
                         }
                     }
                 ],
@@ -945,25 +945,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UserResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UserResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "User with this email already exists",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "email and password are required to create user",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -990,7 +990,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.LoginUserRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.LoginUserRequest"
                         }
                     }
                 ],
@@ -998,13 +998,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UserResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UserResponse"
                         }
                     },
                     "401": {
                         "description": "Invalid email or password",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -1030,19 +1030,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UserResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UserResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "User not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -1069,7 +1069,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.CreateUserRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.CreateUserRequest"
                         }
                     }
                 ],
@@ -1077,25 +1077,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UserResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UserResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "User with this email already exists",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Invalid email or password",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -1136,25 +1136,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UserResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UserResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "User not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -1191,7 +1191,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.UpdateUserRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UpdateUserRequest"
                         }
                     }
                 ],
@@ -1199,31 +1199,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UserResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UserResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "User not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Email and password are required",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -1262,7 +1262,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.UpdateUserTierRequest"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UpdateUserTierRequest"
                         }
                     }
                 ],
@@ -1270,25 +1270,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dtos.UserResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.UserResponse"
                         }
                     },
                     "400": {
                         "description": "The request body is not valid",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "User not found",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "invalid tier",
                         "schema": {
-                            "$ref": "#/definitions/dtos.ErrorResponse"
+                            "$ref": "#/definitions/onepixel_backend_src_dtos.ErrorResponse"
                         }
                     }
                 }
@@ -1296,84 +1296,35 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "dtos.CheckoutSessionResponse": {
+        "dtos.TierLimits": {
             "type": "object",
             "properties": {
-                "session_id": {
-                    "type": "string",
-                    "example": "cs_test_123"
+                "can_create_urls": {
+                    "type": "boolean"
                 },
-                "url": {
-                    "type": "string",
-                    "example": "https://checkout.stripe.com/c/pay/cs_test_123"
-                }
-            }
-        },
-        "dtos.CreateCheckoutSessionRequest": {
-            "type": "object",
-            "properties": {
-                "price_key": {
-                    "type": "string",
-                    "example": "pro_yearly"
-                }
-            }
-        },
-        "dtos.CreateUrlGroupRequest": {
-            "type": "object",
-            "properties": {
-                "creator_id": {
-                    "description": "CreatorID is optional for authenticated users (defaults to the caller, and must match if given).\nIt is required only when an admin API key is used without a user JWT.",
+                "max_groups": {
+                    "description": "0 = groups not allowed",
                     "type": "integer"
                 },
-                "short_path": {
-                    "type": "string"
-                }
-            }
-        },
-        "dtos.CreateUrlRequest": {
-            "type": "object",
-            "properties": {
-                "long_url": {
-                    "type": "string"
-                }
-            }
-        },
-        "dtos.CreateUserRequest": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
+                "max_links_per_day": {
+                    "description": "0 = unlimited (rolling 24h window)",
+                    "type": "integer"
                 },
-                "password": {
-                    "type": "string"
-                }
-            }
-        },
-        "dtos.ErrorResponse": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string",
-                    "example": "Something went wrong"
+                "max_links_per_minute": {
+                    "description": "0 = unlimited (rolling 1m safety window)",
+                    "type": "integer"
                 },
-                "status": {
-                    "type": "integer",
-                    "example": 400
-                }
-            }
-        },
-        "dtos.LoginUserRequest": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
+                "max_total_links": {
+                    "description": "0 = unlimited",
+                    "type": "integer"
                 },
-                "password": {
-                    "type": "string"
+                "min_group_name_length": {
+                    "description": "0 = groups not allowed",
+                    "type": "integer"
                 }
             }
         },
-        "dtos.PlanOptionResponse": {
+        "onepixel_backend_common_dtos.PlanOptionResponse": {
             "type": "object",
             "properties": {
                 "currency": {
@@ -1389,7 +1340,7 @@ const docTemplate = `{
                     "example": "pro_yearly"
                 },
                 "limits": {
-                    "$ref": "#/definitions/models.TierLimits"
+                    "$ref": "#/definitions/dtos.TierLimits"
                 },
                 "name": {
                     "type": "string",
@@ -1405,13 +1356,90 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.PlansResponse": {
+        "onepixel_backend_src_dtos.CheckoutSessionResponse": {
+            "type": "object",
+            "properties": {
+                "session_id": {
+                    "type": "string",
+                    "example": "cs_test_123"
+                },
+                "url": {
+                    "type": "string",
+                    "example": "https://checkout.stripe.com/c/pay/cs_test_123"
+                }
+            }
+        },
+        "onepixel_backend_src_dtos.CreateCheckoutSessionRequest": {
+            "type": "object",
+            "properties": {
+                "price_key": {
+                    "type": "string",
+                    "example": "pro_yearly"
+                }
+            }
+        },
+        "onepixel_backend_src_dtos.CreateUrlGroupRequest": {
+            "type": "object",
+            "properties": {
+                "creator_id": {
+                    "description": "CreatorID is optional for authenticated users (defaults to the caller, and must match if given).\nIt is required only when an admin API key is used without a user JWT.",
+                    "type": "integer"
+                },
+                "short_path": {
+                    "type": "string"
+                }
+            }
+        },
+        "onepixel_backend_src_dtos.CreateUrlRequest": {
+            "type": "object",
+            "properties": {
+                "long_url": {
+                    "type": "string"
+                }
+            }
+        },
+        "onepixel_backend_src_dtos.CreateUserRequest": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "onepixel_backend_src_dtos.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "Something went wrong"
+                },
+                "status": {
+                    "type": "integer",
+                    "example": 400
+                }
+            }
+        },
+        "onepixel_backend_src_dtos.LoginUserRequest": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "onepixel_backend_src_dtos.PlansResponse": {
             "type": "object",
             "properties": {
                 "plans": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/dtos.PlanOptionResponse"
+                        "$ref": "#/definitions/onepixel_backend_common_dtos.PlanOptionResponse"
                     }
                 },
                 "trial_period_days": {
@@ -1420,7 +1448,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.PortalSessionResponse": {
+        "onepixel_backend_src_dtos.PortalSessionResponse": {
             "type": "object",
             "properties": {
                 "url": {
@@ -1429,7 +1457,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.UpdateUrlRequest": {
+        "onepixel_backend_src_dtos.UpdateUrlRequest": {
             "type": "object",
             "properties": {
                 "long_url": {
@@ -1437,7 +1465,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.UpdateUserRequest": {
+        "onepixel_backend_src_dtos.UpdateUserRequest": {
             "type": "object",
             "properties": {
                 "password": {
@@ -1445,7 +1473,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.UpdateUserTierRequest": {
+        "onepixel_backend_src_dtos.UpdateUserTierRequest": {
             "type": "object",
             "properties": {
                 "tier": {
@@ -1454,7 +1482,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.UrlGroupResponse": {
+        "onepixel_backend_src_dtos.UrlGroupResponse": {
             "type": "object",
             "properties": {
                 "creator_id": {
@@ -1467,7 +1495,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.UrlInfoResponse": {
+        "onepixel_backend_src_dtos.UrlInfoResponse": {
             "type": "object",
             "properties": {
                 "hit_count": {
@@ -1478,7 +1506,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.UrlResponse": {
+        "onepixel_backend_src_dtos.UrlResponse": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -1501,13 +1529,12 @@ const docTemplate = `{
                     "example": "nhg145"
                 },
                 "short_url": {
-                    "description": "Example url will pick up host and protocol(http/https) based on the env",
                     "type": "string",
                     "example": "https://1px.li/nhg145"
                 }
             }
         },
-        "dtos.UserResponse": {
+        "onepixel_backend_src_dtos.UserResponse": {
             "type": "object",
             "properties": {
                 "billing_risk_flag": {
@@ -1546,7 +1573,7 @@ const docTemplate = `{
                     "example": 1
                 },
                 "limits": {
-                    "$ref": "#/definitions/models.TierLimits"
+                    "$ref": "#/definitions/dtos.TierLimits"
                 },
                 "subscription_status": {
                     "type": "string",
@@ -1565,40 +1592,12 @@ const docTemplate = `{
                 }
             }
         },
-        "dtos.WebhookAckResponse": {
+        "onepixel_backend_src_dtos.WebhookAckResponse": {
             "type": "object",
             "properties": {
                 "received": {
                     "type": "boolean",
                     "example": true
-                }
-            }
-        },
-        "models.TierLimits": {
-            "type": "object",
-            "properties": {
-                "can_create_urls": {
-                    "type": "boolean"
-                },
-                "max_groups": {
-                    "description": "0 = groups not allowed",
-                    "type": "integer"
-                },
-                "max_links_per_day": {
-                    "description": "0 = unlimited (rolling 24h window)",
-                    "type": "integer"
-                },
-                "max_links_per_minute": {
-                    "description": "0 = unlimited (rolling 1m safety window)",
-                    "type": "integer"
-                },
-                "max_total_links": {
-                    "description": "0 = unlimited",
-                    "type": "integer"
-                },
-                "min_group_name_length": {
-                    "description": "0 = groups not allowed",
-                    "type": "integer"
                 }
             }
         }
@@ -1638,7 +1637,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/api/v1",
 	Schemes:          []string{"http", "https"},
 	Title:            "onepixel API",
-	Description:      "## About\n\n`1px.li` is an URL shortener created by [Arnav Gupta](https://twitter.com/championswimmer)\n\n- Source Code: <https://github.com/championswimmer/onepixel_backend> \n- Admin API: <https://onepixel.link/api/v1/>\n- API Docs: <https://onepixel.link/docs/> \n\n### Purchase Subscription\n\nUsing `onepixel` requires a subscription. You can purchase a subscription below using either Stripe or RazorPay\n\n[![Purchase](https://img.shields.io/badge/Purchase-slateblue?style=for-the-badge&logo=stripe&logoColor=white)](https://buy.stripe.com/bIY7tIfvucSv94A6oo)\n[![Purchase](https://img.shields.io/badge/Purchase-dodgerblue?style=for-the-badge&logo=razorpay&logoColor=white)](https://rzp.io/l/1pxli_1y)\n\nOnce you purchase a subscription, you'll receive an email with details of your account within 2-3 business days.\n",
+	Description:      "## About\n\n`1px.li` is an URL shortener created by [Arnav Gupta](https://twitter.com/championswimmer)\n\n- Source Code: <https://github.com/championswimmer/onepixel_backend>\n- Admin API: <https://onepixel.link/api/v1/>\n- API Docs: <https://onepixel.link/docs/>\n\n### Subscription\n\nCreating short links requires an active trial or subscription (Pro or Max). You can sign up and start a 30-day free trial via the [dashboard](https://app.onepixel.link/#/signup) or through the `/users/signup` and `/billing/checkout-session` API endpoints (powered by Stripe).\n",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

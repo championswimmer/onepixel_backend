@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>1px.li - API-first URL shortener with an MCP server</title>
-    <meta name="description" content="1px.li is an API-first URL shortener with a REST API, an MCP server for AI agents, and simple hit stats. Not a marketing suite." />
+    <title>1px.li - API-first URL shortener with CLI &amp; MCP server</title>
+    <meta name="description" content="1px.li is an API-first URL shortener with a REST API, a Go CLI (onepixel / 1px), an MCP server for AI agents, and simple hit stats. Not a marketing suite." />
     <script src="./script.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous" />
@@ -79,7 +79,7 @@
         <div class="container-lg py-5 text-center">
             <h1 class="display-1 fw-bold font-monospace mb-2">1px.li</h1>
             <p class="lead mb-1">An API-first URL shortener for scripts and AI agents.</p>
-            <p class="text-body-secondary mb-4">REST API and MCP server. Short links, groups and hit counts. Nothing else.</p>
+            <p class="text-body-secondary mb-4">REST API, CLI (onepixel / 1px) and MCP server. Short links, groups and hit counts. Nothing else.</p>
             <a class="btn btn-mono btn-lg px-4 me-2" href="https://app.onepixel.link/#/signup">Start 30-day free trial</a>
             <a class="btn btn-outline-mono btn-lg px-4" href="./docs">API docs</a>
             <p class="small text-body-secondary mt-3 mb-0">
@@ -92,7 +92,7 @@
             <!-- Three ways in -->
             <section class="row g-3 mb-3">
                 <div class="col-md-6">
-                    <h2 class="h5"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg> REST API</h2>
+                    <h2 class="h5"><svg class="icon" aria-hidden="true"><use href="#i-braces"/></svg> REST API</h2>
                     <p class="small text-body-secondary">JSON over HTTPS, bearer-token auth, OpenAPI docs.</p>
                     <pre class="bg-body-tertiary border rounded p-3 small mb-2"><code>curl https://onepixel.link/api/v1/urls \
   -H "Authorization: Bearer $TOKEN" \
@@ -115,6 +115,30 @@
                     <a class="small" href="./llms.txt">llms.txt for agents &rarr;</a>
                 </div>
             </section>
+
+            <!-- CLI -->
+            <section class="mb-3">
+                <h2 class="h5"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg> CLI <span class="text-body-secondary fw-normal font-monospace small">onepixel &middot; 1px</span></h2>
+                <p class="small text-body-secondary mb-3">
+                    Single Go binary over the REST API for Linux, macOS and Windows. Stores your login token and optionally links the <code>1px</code> shortcut.
+                </p>
+                <div class="row g-3 mb-2">
+                    <div class="col-12">
+                        <div class="small text-body-secondary mb-1">Linux &amp; macOS</div>
+                        <pre class="bg-body-tertiary border rounded p-3 small mb-0"><code>curl -fsSL https://raw.githubusercontent.com/championswimmer/onepixel_backend/main/scripts/install.sh | bash</code></pre>
+                    </div>
+                    <div class="col-12">
+                        <div class="small text-body-secondary mb-1">Windows (PowerShell)</div>
+                        <pre class="bg-body-tertiary border rounded p-3 small mb-0"><code>irm https://raw.githubusercontent.com/championswimmer/onepixel_backend/main/scripts/install.ps1 | iex</code></pre>
+                    </div>
+                    <div class="col-12">
+                        <div class="small text-body-secondary mb-1">Quick start</div>
+                        <pre class="bg-body-tertiary border rounded p-3 small mb-0"><code>1px login
+1px shorten https://example.com/long-url</code></pre>
+                    </div>
+                </div>
+                <a class="small" href="https://github.com/championswimmer/onepixel_backend/blob/main/docs/cli.md">CLI reference &rarr;</a>
+            </section>
             <p class="small text-body-secondary mb-5">
                 Prefer clicking? The <a href="https://app.onepixel.link">dashboard</a> is a plain web UI over the same account.
             </p>
@@ -127,7 +151,7 @@
                             <h2 class="h5 card-title"><svg class="icon" aria-hidden="true"><use href="#i-braces"/></svg> API first</h2>
                             <p class="small text-body-secondary">Everything is an endpoint. The dashboard is just another client.</p>
                             <ul class="small mb-0">
-                                <li>REST and MCP expose the same operations: create, list, inspect, re-point</li>
+                                <li>REST, CLI and MCP expose the same operations: create, list, inspect, re-point</li>
                                 <li>Random or custom short codes, plus groups like <code>1px.li/team/sale</code></li>
                                 <li>Hit counts with top countries and referrers, per link</li>
                                 <li>Redirects are <code>302</code> and never cached, so edits apply on the next click</li>
@@ -178,7 +202,7 @@
                                 <ul class="list-unstyled small mb-0">
                                     <li class="mb-1">Up to <strong>10 links</strong> in total</li>
                                     <li class="mb-1">No URL groups</li>
-                                    <li class="mb-1">Full API, MCP and dashboard access</li>
+                                    <li class="mb-1">Full API, CLI, MCP and dashboard access</li>
                                     <li>Converts to Pro or Max after 30 days</li>
                                 </ul>
                             </div>
@@ -192,7 +216,7 @@
                                 <ul class="list-unstyled small mb-0">
                                     <li class="mb-1"><strong>20 links / day</strong></li>
                                     <li class="mb-1"><strong>1 URL group</strong> (5+ characters)</li>
-                                    <li>API, MCP, dashboard and hit stats</li>
+                                    <li>API, CLI, MCP, dashboard and hit stats</li>
                                 </ul>
                             </div>
                         </div>
@@ -205,7 +229,7 @@
                                 <ul class="list-unstyled small mb-0">
                                     <li class="mb-1"><strong>Unlimited links</strong> <span class="text-body-secondary">(10/min safety limit; contact to raise)</span></li>
                                     <li class="mb-1"><strong>10 URL groups</strong> (3+ characters)</li>
-                                    <li>API, MCP, dashboard and hit stats</li>
+                                    <li>API, CLI, MCP, dashboard and hit stats</li>
                                 </ul>
                             </div>
                         </div>
@@ -232,6 +256,7 @@
                 <div class="col-md-auto">
                     <ul class="list-unstyled small mb-0">
                         <li><a href="./docs">API docs</a></li>
+                        <li><a href="https://github.com/championswimmer/onepixel_backend/blob/main/docs/cli.md">CLI docs</a></li>
                         <li><a href="./llms.txt">MCP &amp; llms.txt</a></li>
                         <li><a href="./tnc.html">Terms of Service</a></li>
                         <li><a href="./privacy.html">Privacy Policy</a></li>

@@ -25,6 +25,8 @@ ifeq ($(DOCS),false)
 	BUILDDEPS :=
 endif
 
+.PHONY: docs
+
 docs:
 	@echo "Generating swagger documentation"
 	@swag init --pd -g server/server.go -d src --md src/docs -o src/docs

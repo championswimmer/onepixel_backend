@@ -62,6 +62,7 @@ All tools act only on the signed-in user's links. Failures return an MCP tool er
 
 ## Docs
 
+- [CLI guide (install and commands)](https://github.com/championswimmer/onepixel_backend/blob/main/docs/cli.md)
 - [MCP guide (setup, tools, auth architecture, limitations)](https://github.com/championswimmer/onepixel_backend/blob/main/docs/mcp.md)
 - [REST API reference (Swagger UI)](https://onepixel.link/docs/)
 - [Source code](https://github.com/championswimmer/onepixel_backend)
