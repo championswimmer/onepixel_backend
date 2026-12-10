@@ -45,6 +45,7 @@ This repository is a Go backend for **onepixel (1px.li)**, an API-first URL shor
 - `src/security`: JWT, password hashing, auth middleware, OAuth/MCP token logic (`oauth.go`).
 - `src/dtos`: request/response DTOs.
 - `src/utils`: logging, radix64, GeoIP helpers, downloads, PostHog.
+- `src/telemetry`: OpenTelemetry SDK bootstrap (traces/metrics/logs over OTLP/HTTP), off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set; initialised and flushed in `src/main.go`. Fiber OTel middleware is in `src/server/otel.go` (registered inside each sub-app so `http.route` is the route pattern; keep span names/metric attributes free of short codes, user ids and IPs). `src/utils/applogger/otelsink` bridges applogger (Info+) to OTel logs; `telemetry` must not import `applogger`. See the README "Observability" section.
 - `src/docs`: generated Swagger artifacts.
 - `docs`: hand-written docs (not Swagger): `mcp.md` (MCP user/operator guide), `mcp-server-plan.md` (original design record).
 - `tests`: e2e tests and test DB provider wiring.

@@ -95,6 +95,27 @@ instead of spinning up a full database server.
 > the embedded databases for local development
 > but they are not recommended for production use.
 
+## Observability (OpenTelemetry → duckparq)
+
+onepixel can export traces, metrics and logs over OTLP/HTTP, for example to a [duckparq](https://github.com/championswimmer/duckparq) instance. It is **off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set**, so local development and tests are unaffected.
+
+```env
+OTEL_EXPORTER_OTLP_ENDPOINT=https://<your-duckparq-host>
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer <duckparq ingest key>
+OTEL_SERVICE_NAME=onepixel
+```
+
+- Only `http/protobuf` is supported. If onepixel and duckparq are in different Railway projects, use duckparq's public URL, not `*.railway.internal`.
+- Keep `OTEL_SERVICE_NAME` explicit and unique per app: duckparq tags hang off `service.name`. The admin and redirect apps share one process, so tell them apart by route or host attributes.
+- **Traces are sampled**: a parent-based 10% ratio by default. Override with the standard `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` (for example `always_on`, or `parentbased_traceidratio` with `0.05`). Metrics are not sampled, so counts stay exact.
+- HTTP spans and `http.server.*` metrics come from Fiber middleware on both apps. Span names, `http.route` and `url.path` are the route pattern (`GET /:shortcode`), never the raw short code, group or user id; the client IP is not recorded, query strings are dropped, and incoming `traceparent` headers are ignored.
+- `applogger` records at Info and above are also exported as OTel logs (Trace and Debug are not). Stdout/stderr output is unchanged.
+- On SIGTERM/SIGINT, pending telemetry is flushed as the last step of shutdown.
+- Once data arrives, tag the service in duckparq's Services page (for example `project:onepixel`, `lang:go`, `role:api`).
+
+Never commit an ingest key; set it as a Railway/environment variable.
+
 ## Development 
 
 ### Pre-requisites

@@ -7,7 +7,9 @@ import (
 	"onepixel_backend/src/controllers"
 	"onepixel_backend/src/db"
 	"onepixel_backend/src/server"
+	"onepixel_backend/src/telemetry"
 	"onepixel_backend/src/utils/applogger"
+	"onepixel_backend/src/utils/applogger/otelsink"
 	posthogutil "onepixel_backend/src/utils/posthog"
 	"os"
 	"os/signal"
@@ -21,6 +23,15 @@ import (
 )
 
 func main() {
+	// Telemetry is opt-in (OTEL_EXPORTER_OTLP_ENDPOINT); a failure to set it up must never stop the app.
+	shutdownTelemetry, err := telemetry.Init(context.Background())
+	if err != nil {
+		applogger.Error("telemetry: init failed, continuing without telemetry: ", err)
+	}
+	if telemetry.Enabled() {
+		otelsink.Register()
+	}
+
 	// Initialize the database
 	appDb := db.GetAppDB()
 	eventDb := db.GetEventsDB()
@@ -42,7 +53,7 @@ func main() {
 
 	app.Use(func(c *fiber.Ctx) error {
 		host := strings.Split(c.Hostname(), ":")[0]
-		applogger.Info("host: ", host)
+		applogger.Debug("host: ", host)
 		switch host {
 		case config.AdminHost: // API and landing pages
 			adminApp.Handler()(c.Context())
@@ -64,7 +75,22 @@ func main() {
 	signal.Notify(quit, syscall.SIGTERM)
 	signal.Notify(quit, syscall.SIGINT)
 
+	// closed once the shutdown goroutine has finished, so main does not exit before it
+	done := make(chan struct{})
+
 	go func() {
+		defer close(done)
+
+		// Deferred so it is the LAST step of the shutdown (even if an earlier step panics):
+		// flush and stop telemetry so everything logged and traced above is exported.
+		defer func() {
+			tctx, tcancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer tcancel()
+			if err := shutdownTelemetry(tctx); err != nil {
+				applogger.Error("telemetry: shutdown: ", err)
+			}
+		}()
+
 		<-quit
 		applogger.Info("Server is shutting down...")
 
@@ -87,4 +113,6 @@ func main() {
 	}()
 
 	lo.Must0(app.Listen(fmt.Sprintf(":%s", config.Port)))
+	// Listen returns as soon as the app is shut down; wait for the rest of the shutdown sequence
+	<-done
 }
