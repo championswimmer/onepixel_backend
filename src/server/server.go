@@ -104,9 +104,11 @@ func CreateMainApp() *fiber.App {
 			UrlGroupID: 0,
 			ShortURL:   "/",
 			CreatorID:  0,
-			IPAddress:  strings.Split(c.Get("X-Forwarded-For"), ",")[0],
-			UserAgent:  c.Get("User-Agent"),
-			Referer:    c.Get("Referer"),
+			// copied: c.Get aliases fasthttp's reusable request buffer, and the event is logged
+			// asynchronously, after this handler has returned
+			IPAddress: strings.Clone(strings.Split(c.Get("X-Forwarded-For"), ",")[0]),
+			UserAgent: strings.Clone(c.Get("User-Agent")),
+			Referer:   strings.Clone(c.Get("Referer")),
 		})
 		return redirect.Redirect(c, RedirUrlBase)
 	})
