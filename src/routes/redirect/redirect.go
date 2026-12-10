@@ -29,7 +29,7 @@ func RedirectRoute() func(router fiber.Router) {
 
 func redirectShortCode(ctx *fiber.Ctx) error {
 	shortcode := ctx.Params("shortcode")
-	applogger.Info("redirect: shortcode: " + ctx.OriginalURL())
+	applogger.Debug("redirect: shortcode: " + ctx.OriginalURL())
 	validErr := validators.ValidateRedirectShortCodeRequest(shortcode)
 	if validErr != nil {
 		return validators.SendValidationError(ctx, validErr)

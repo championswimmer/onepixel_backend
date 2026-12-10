@@ -47,6 +47,7 @@ import (
 //	@name						X-API-Key
 func CreateAdminApp() *fiber.App {
 	app := fiber.New()
+	app.Use(otelMiddleware())
 
 	cspHeader := strings.Join([]string{
 		"default-src 'self'",
@@ -91,6 +92,7 @@ func CreateAdminApp() *fiber.App {
 
 func CreateMainApp() *fiber.App {
 	app := fiber.New()
+	app.Use(otelMiddleware())
 	eventsController := controllers.CreateEventsController()
 
 	app.Route("/", redirect.RedirectRoute())
@@ -99,7 +101,7 @@ func CreateMainApp() *fiber.App {
 		if config.Env == "local" {
 			RedirUrlBase += ":" + config.Port
 		}
-		applogger.Info("redirect: root: " + c.OriginalURL())
+		applogger.Debug("redirect: root: " + c.OriginalURL())
 		eventsController.LogRedirectAsync(&controllers.EventRedirectData{
 			UrlGroupID: 0,
 			ShortURL:   "/",
