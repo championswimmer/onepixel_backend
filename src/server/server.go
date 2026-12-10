@@ -47,7 +47,7 @@ import (
 //	@name						X-API-Key
 func CreateAdminApp() *fiber.App {
 	app := fiber.New()
-	app.Use(otelMiddleware())
+	useOtel(app)
 
 	cspHeader := strings.Join([]string{
 		"default-src 'self'",
@@ -92,7 +92,7 @@ func CreateAdminApp() *fiber.App {
 
 func CreateMainApp() *fiber.App {
 	app := fiber.New()
-	app.Use(otelMiddleware())
+	useOtel(app)
 	eventsController := controllers.CreateEventsController()
 
 	app.Route("/", redirect.RedirectRoute())

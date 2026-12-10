@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -13,10 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
 	"onepixel_backend/src/config"
 	"onepixel_backend/src/server"
@@ -57,60 +60,73 @@ func TestTelemetry_RouteIsPatternNotRawPath(t *testing.T) {
 	create.Header.Set("Authorization", *user.Token)
 	require.Equal(t, 201, lo.Must(tests.App.Test(create)).StatusCode)
 
-	// in-memory providers, installed before the apps (and their middleware) are built
+	// in-memory providers, installed before the apps (and their middleware) are built;
+	// the globals are put back to no-ops afterwards so later tests run with telemetry off
 	spans := tracetest.NewSpanRecorder()
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans))
 	reader := sdkmetric.NewManualReader()
 	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))
 	otel.SetTracerProvider(tp)
 	otel.SetMeterProvider(mp)
+	t.Cleanup(func() {
+		_ = tp.Shutdown(context.Background())
+		_ = mp.Shutdown(context.Background())
+		otel.SetTracerProvider(tracenoop.NewTracerProvider())
+		otel.SetMeterProvider(metricnoop.NewMeterProvider())
+	})
 	admin, mainApp := server.CreateAdminApp(), server.CreateMainApp()
 
-	req := func(method, target string) *http.Request {
-		r := httptest.NewRequest(method, target, nil)
+	req := func(method, target string, body string) *http.Request {
+		r := httptest.NewRequest(method, target, bytes.NewBufferString(body))
+		r.Header.Set("Content-Type", "application/json; charset=UTF-8")
 		r.Header.Set("X-Forwarded-For", "203.0.113.77")
 		r.Header.Set("Authorization", *user.Token)
+		r.Header.Set("X-API-Key", config.AdminApiKey)
 		return r
 	}
+	userTierPath := "/api/v1/users/" + strconv.FormatUint(user.ID, 10) + "/tier"
 
-	assert.Equal(t, 302, lo.Must(mainApp.Test(req("GET", config.RedirUrlBase+"otelcode1?token=s3cr3t"))).StatusCode)
-	assert.Equal(t, 404, lo.Must(mainApp.Test(req("GET", config.RedirUrlBase+"zzgrp/zzcode9"))).StatusCode)
-	assert.Equal(t, 404, lo.Must(mainApp.Test(req("GET", config.RedirUrlBase+"a/b/c/d-secret-path"))).StatusCode)
-	assert.Equal(t, 200, lo.Must(admin.Test(req("GET", "/api/v1/urls/otelcode1"))).StatusCode)
+	assert.Equal(t, 302, lo.Must(mainApp.Test(req("GET", config.RedirUrlBase+"otelcode1?token=s3cr3t", ""))).StatusCode)
+	assert.Equal(t, 404, lo.Must(mainApp.Test(req("GET", config.RedirUrlBase+"zzgrp/zzcode9", ""))).StatusCode)
+	assert.Equal(t, 404, lo.Must(mainApp.Test(req("GET", config.RedirUrlBase+"a/b/c/d-secret-path", ""))).StatusCode)
+	assert.Equal(t, 200, lo.Must(admin.Test(req("GET", "/api/v1/urls/otelcode1", ""))).StatusCode)
+	assert.Equal(t, 200, lo.Must(admin.Test(req("PATCH", userTierPath, `{"tier":"pro"}`))).StatusCode)
 
 	require.NoError(t, tp.ForceFlush(context.Background()))
 	ended := spans.Ended()
-	require.Len(t, ended, 4)
+	require.Len(t, ended, 5)
 
-	forbidden := []string{"otelcode1", "zzgrp", "zzcode9", "secret-path", "203.0.113.77", "otel-route@test.com"}
+	forbidden := []string{"otelcode1", "zzgrp", "zzcode9", "secret-path", "s3cr3t", "203.0.113.77", "otel-route@test.com", userTierPath}
 	wantNames := map[string]bool{
-		"GET /:shortcode":        false,
-		"GET /:group/:shortcode": false,
-		"GET /api/v1/urls/:id":   false,
+		"GET /:shortcode":                  false,
+		"GET /:group/:shortcode":           false,
+		"GET /":                            false, // matched no route
+		"GET /api/v1/urls/:shortcode":      false,
+		"PATCH /api/v1/users/:userid/tier": false,
 	}
 	for _, s := range ended {
 		// span names are "<METHOD> <pattern>"
+		_, ok := wantNames[s.Name()]
+		assert.True(t, ok, "unexpected span name %q", s.Name())
+		wantNames[s.Name()] = true
 		assert.False(t, containsAny(s.Name(), forbidden...), "span name %q", s.Name())
-		if _, ok := wantNames[s.Name()]; ok {
-			wantNames[s.Name()] = true
-		}
-		var route string
+
+		attrs := map[string]string{}
 		for _, a := range s.Attributes() {
 			assert.NotEqual(t, "client.address", string(a.Key), "client IP must not be recorded")
 			assert.NotEqual(t, "enduser.id", string(a.Key), "user id must not be recorded")
-			assert.NotContains(t, a.Value.Emit(), "s3cr3t", "query string must be redacted (%s)", a.Key)
-			if a.Key == "http.route" {
-				route = a.Value.AsString()
-			}
+			// nothing request-specific in ANY attribute value
+			assert.False(t, containsAny(a.Value.Emit(), forbidden...), "span %q attr %s=%q", s.Name(), a.Key, a.Value.Emit())
+			attrs[string(a.Key)] = a.Value.Emit()
 		}
+		route := attrs["http.route"]
 		assert.NotEmpty(t, route)
-		assert.False(t, containsAny(route, forbidden...), "http.route %q", route)
 		assert.Equal(t, strings.SplitN(s.Name(), " ", 2)[1], route, "span name and http.route agree")
+		assert.Equal(t, route, attrs["url.path"], "url.path is the route pattern")
+		assert.Equal(t, "", attrs["url.query"])
+		assert.True(t, strings.HasSuffix(attrs["url.full"], route), "url.full %q ends with the pattern", attrs["url.full"])
 	}
 	for name, seen := range wantNames {
-		if name == "GET /api/v1/urls/:id" {
-			continue // the exact admin route pattern is checked loosely below
-		}
 		assert.True(t, seen, "expected a span named %q", name)
 	}
 
