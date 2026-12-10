@@ -35,33 +35,37 @@ var (
 
 func Trace(v ...interface{}) {
 	traceLogger.Println(v...)
+	notify(LevelTrace, v)
 }
 
 func Debug(v ...interface{}) {
 	debugLogger.Println(v...)
+	notify(LevelDebug, v)
 }
 
 func Info(v ...interface{}) {
 	infoLogger.Println(v...)
-
+	notify(LevelInfo, v)
 }
 
 func Warn(v ...interface{}) {
 	warnLogger.Println(v...)
-
+	notify(LevelWarn, v)
 }
 
 func Error(v ...interface{}) {
 	errorLogger.Println(v...)
-
+	notify(LevelError, v)
 }
 
 func Fatal(v ...interface{}) {
 	fatalLogger.Println(v...)
-	os.Exit(1)
+	notify(LevelFatal, v)
+	exit(1)
 }
 
 func Panic(v ...interface{}) {
 	panicLogger.Println(v...)
+	notify(LevelPanic, v)
 	panic(v)
 }
