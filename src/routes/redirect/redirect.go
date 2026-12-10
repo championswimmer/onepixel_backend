@@ -73,9 +73,11 @@ func redirectToDestination(ctx *fiber.Ctx, url *models.Url, canonicalShortURL st
 		UrlGroupID: url.UrlGroupID,
 		ShortURL:   canonicalShortURL,
 		CreatorID:  url.CreatorID,
-		IPAddress:  strings.Split(ctx.Get("X-Forwarded-For"), ",")[0],
-		UserAgent:  ctx.Get("User-Agent"),
-		Referer:    ctx.Get("Referer"),
+		// copied: ctx.Get aliases fasthttp's reusable request buffer, and the event is logged
+		// asynchronously, after this handler has returned
+		IPAddress: strings.Clone(strings.Split(ctx.Get("X-Forwarded-For"), ",")[0]),
+		UserAgent: strings.Clone(ctx.Get("User-Agent")),
+		Referer:   strings.Clone(ctx.Get("Referer")),
 	})
 
 	controllers.RecordHit(url)
